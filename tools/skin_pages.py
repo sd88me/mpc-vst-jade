@@ -259,7 +259,7 @@ def play_page():
                                         ("PatchChorusLevel", "CHORUS", .5), ("PatchDelayFeedback", "DLY FBACK", .6)], "blue", h=152, size=92)
     for x0, x1, title, pre, name, pts in ((28, 496, "AMP ENVELOPE", "macro_", "amp macro env", [(0, 0), (.1, 1), (.35, .7), (.7, .7), (.92, 0)]),
                                           (532, 1000, "FILTER ENVELOPE", "macro_f_", "filter macro env", [(0, 0), (.18, 1), (.45, .5), (.72, .5), (.96, 0)])):
-        p.envelope_window(x0, 440, x1, 608, title, tui.adsr_env(*[pre + s for s in ("attack", "decay", "sustain", "release")], name=name),
+        p.envelope_window(x0, 440, x1, 608, title, tui.macro_env(*[pre + s for s in ("attack", "decay", "sustain", "release")], name=name),
                           name, sample=pts)
     y = tone_switches(p, 106)
     p.header(RX, 1262, y + 40, "EFFECT GROUPS")

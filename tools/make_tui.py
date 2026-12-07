@@ -131,8 +131,13 @@ def jade_env(kind, tone):
     return envelope([("pitchEnvelope%sHandle" % n, v) for n, v in zip(names, h)], "%s env %s" % (kind, "ABCD"[tone]))
 
 
-def adsr_env(a, d, s, r, name):
-    return envelope([("attackHandle", P(a)), ("decayHandle", P(d)), ("sustainHandle", P(s)), ("releaseHandle", P(r))], name)
+def macro_env(a, d, s, r, name):
+    """A PLAY page ADSR on the "Pitch" widget too: the MPC's ADSR widget draws its decay dot off the line (seen on a Live III).
+    0, attack > full, decay > sustain, a held stretch (a fixed anchor), release > 0."""
+    zero, full, mid = P("env_anchor_zero"), P("env_anchor_full"), P("env_anchor_mid")
+    h = (zero, P(a), full, P(d), P(s), mid, P(s), P(r), zero)
+    names = ("Level1", "Delay", "Level2", "Attack", "Level3", "Decay", "Sustain", "Release", "Level5")
+    return envelope([("pitchEnvelope%sHandle" % n, v) for n, v in zip(names, h)], name)
 
 
 SLIDERS = {}   # component name -> (film strip file, w, h, drag orientation)

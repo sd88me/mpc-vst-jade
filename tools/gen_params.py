@@ -138,6 +138,7 @@ add("macro_f_attack", "FILT ATTACK", 0, 100, 0)
 add("macro_f_decay", "FILT DECAY", 0, 100, 30)
 add("macro_f_sustain", "FILT SUSTAIN", 0, 100, 100)
 add("macro_f_release", "FILT RELEASE", 0, 100, 0)
+add("env_anchor_full", "ENV FULL", 0, 100, 100, anchor=True)
 
 keys = [p["key"] for p in P]
 assert len(set(keys)) == len(keys), "duplicate key"

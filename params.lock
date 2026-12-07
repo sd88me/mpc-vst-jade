@@ -705,3 +705,4 @@ macro_f_attack
 macro_f_decay
 macro_f_sustain
 macro_f_release
+env_anchor_full
