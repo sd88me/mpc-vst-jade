@@ -1,24 +1,146 @@
 # Jade for MPC
 
-A native MPC OS VST2 instrument built on **Jade**, The Usual Suspects' emulator of the Roland JD-990
-([gearmulator](https://github.com/dsp56300/gearmulator), GPL-3.0).
+A native MPC OS instrument built on **Jade**, The Usual Suspects' emulation of the Roland JD-990
+([gearmulator](https://github.com/dsp56300/gearmulator)). It runs the unit's own firmware, so you need your own ROMs:
+none are included.
 
-**Work in progress, not released.** MPC Gen2 (64-bit) only so far. No ROMs are included: see [docs/ROMS.md](docs/ROMS.md).
+| Build | Devices | Status |
+| --- | --- | --- |
+| 64-bit (aarch64) | MPC Live III and other Gen2 | Tested on an MPC Live III, MPC OS 3.11.0 |
+| 32-bit (armv7) | Gen1 MPCs and Force, MPC OS 3.x | **Untested on hardware, and may be too slow** (see [Limitations](#limitations)) |
 
-![PLAY](docs/skin-preview/play.png)
+![PLAY](docs/screenshots/play.png)
 
 ## Features
 
-* Internal, Preset A and Preset B banks, SR-JV80 expansion banks and your own SysEx files, browsed as tile lists
-* PLAY macros across all four tones, with draggable amp and filter envelopes; a wave picker with names
-* The full patch: common, zones, structures, both effect groups, EQ; TONE, LFO, CTRL and WAVES tabs, each with sub-tabs A-D
-* Favourites in the MPC's PRESET list with a naming keyboard, RANDOM, CC 20-31 and NRPN control
-* Edits are saved with the project
+* The JD-990's firmware, voices, filters and effects, from upstream Jade
+* Internal, Preset A and Preset B banks; SR-JV80 expansion boards, PCM cards and your own SysEx / MIDI files as more banks
+* Tile browser for banks and patches, RANDOM, 64 named favourites in the MPC's PRESET list
+* PLAY page macros that move all four tones together, with draggable amp and filter envelopes
+* The whole patch on the touchscreen: common, zones, structures, both effect groups, EQ, and per tone TVF, TVA, pitch,
+  three envelopes, two LFOs, control assignments and a wave picker with names
+* Q-Links on every page, CC and NRPN control, program change
+* Your edits are saved with the MPC project
 
-## Build
+## Screenshots
 
-    ./build-sdk.sh        # the plugin folder, in build/sdk/ (Docker)
-    ./build-sdk.sh beta   # "Jade Beta" with your ROMs inside, for a device test
-    ./build-sdk.sh test   # offline host test under ASan/UBSan
+| | |
+| --- | --- |
+| ![BANKS](docs/screenshots/banks.png) | ![TONE](docs/screenshots/tone.png) |
+| ![COMMON](docs/screenshots/common.png) | ![FX](docs/screenshots/fx.png) |
+| ![LFO](docs/screenshots/lfo.png) | ![CTRL](docs/screenshots/ctrl.png) |
+| ![WAVES](docs/screenshots/waves.png) | ![Naming keyboard](docs/screenshots/keyboard.png) |
 
-Needs Akai's plugin builder SDK (`MPC_SDK`) and Python with Pillow.
+BANKS and TONE are from an MPC Live III; the others are rendered from the skin with sample values.
+
+## Install
+
+Download the zip for your CPU from [Releases](https://github.com/sd88me/mpc-vst-jade/releases):
+`...-mpc-aarch64.zip` for Gen2, `...-mpc-armv7.zip` for Gen1 and Force.
+
+* **With the installer (root access needed):** unzip it on the device and run `sh install.sh`. It stops MPC, installs and
+  starts it again, and keeps your ROMs and favourites when you update. `INSTALL.md` in the zip has the details.
+* **By hand, MPC OS 3.10.1 or later:** copy the folder from the zip's `portable/` into `VST2 Plugins` on a drive, then turn
+  on *Preferences > Enhancements > External Plugin Support*. When updating by hand, keep your `jade-roms/` folder and
+  `jade-favourites.dat`.
+
+Then add your ROMs (below) and load **Jade** on a track again, or restart MPC.
+
+## ROMs
+
+Put these in `jade-roms/roms/` inside the plugin folder (`sd88me - VST - Jade`). Jade makes the folder the first time it is
+loaded; you can also create it yourself. The names of the first four don't matter.
+
+| What | Size | MD5 |
+| --- | --- | --- |
+| Firmware, OS 1.05 | 512 KB | `be3afccc67e5de6e44b81675819569d9` (in CPU byte order; either order loads) |
+| Wave ROM A | 2 MB | `f11ddecc8638b7c384170b79c58c035b` |
+| Wave ROM B | 2 MB | `15f7111543fa9e5686a1e5cbd329d63e` |
+| Wave ROM C | 2 MB | `68aba5ad943a52b00dcb1d3491a3bc0b` |
+
+If something is missing, the display says what ("No wave ROM A", "Need JD-990 OS 1.05"). Optional boards, cards and
+patch files are described in [docs/ROMS.md](docs/ROMS.md).
+
+## Manual
+
+### The top bar (every page)
+* **Bank** and **patch** display. Tap the arrows to step, or select the name and use the data wheel or a Q-Link.
+* **RANDOM** picks any patch from any bank.
+* **+FAV** saves the patch as it is now, edits included. Type a name and tap SAVE.
+* **-FAV** deletes the favourite picked in the MPC's PRESET list.
+
+Favourites appear in the MPC's **PRESET** list at the top of the screen and are shared by all projects.
+"Current patch" there means no favourite.
+
+### Tabs
+The screen shows five tabs at a time; **>** shows the rest. Tap a tab again to step through its sub-pages.
+
+| Tab | Sub-pages | What is on it |
+| --- | --- | --- |
+| PLAY | | Filter, envelope, output and effect macros; amp and filter envelope graphs; tone switches; effect blocks; solo and portamento |
+| BANKS | | Tap a bank to look at it, tap a patch to load it. Page keys under each list |
+| COMMON | Common, Zones | Level, pan, bend, portamento, structures A-B and C-D; key range and velocity zone of each tone |
+| FX | Group A, Group B, EQ | Distortion, phaser, spectrum, enhancer; chorus, delay, reverb; three-band EQ and effect control |
+| TONE | A, B, C, D | Wave, TVF, TVA, FXM and pitch; pitch, filter and amp envelopes |
+| LFO | A, B, C, D | Both LFOs and their depths |
+| CTRL | A, B, C, D | Control source destinations and depths, velocity and key follow, bias, tone delay |
+| WAVES | A, B, C, D | Pick a tone's wave from a named list: internal, card or expansion board |
+
+### Controls
+* Drag a knob, or touch a section and use the Q-Links: the framed sections are the Q-Link groups. Double-tap a knob for the
+  large view.
+* Drag the dots on an envelope graph to change times and levels.
+* **PLAY macros** move that control on all four tones together and keep the differences between them.
+
+### MIDI
+Notes, bend, aftertouch and controllers on any channel play the patch. Program change picks a patch in the current bank.
+
+| CC | Controls | CC | Controls |
+| --- | --- | --- | --- |
+| 20 | Cutoff | 26 | Sustain |
+| 21 | Resonance | 27 | Release |
+| 22 | Filter env depth | 28 | Reverb level |
+| 23 | LFO depth | 29 | Chorus level |
+| 24 | Attack | 30 | Patch level |
+| 25 | Decay | 31 | Patch pan |
+
+NRPN reaches every parameter: CC 99 and CC 98 give the parameter number (its position in [params.lock](params.lock),
+counting from 0), CC 6 (and CC 38 for 14 bits) the value.
+
+## Limitations
+* Patch mode only: no Performance or Rhythm Set mode.
+* One expansion board and one PCM card are fitted at a time. Moving to a bank that needs another restarts the emulated
+  unit, with a short silence.
+* On a Live III one instance uses about 13 % of one fast core idle and 18 % with six notes. Each further instance adds the
+  same.
+* The 32-bit build has never run on a Gen1 device or Force. The effects run on an interpreter there (upstream has no 32-bit
+  code generator), so it may drop out. Reports are welcome.
+
+## Building
+
+    ./build-sdk.sh test     # offline host test under ASan/UBSan (needs your ROMs in ~/roms/jd990, see JADE_ROMS)
+    ./build-sdk.sh          # both CPUs, into build/sdk/ (Docker)
+    ./build-sdk.sh beta     # "Jade Beta" with your ROMs inside, for a device test
+    release/release.sh      # the release zips, into dist/
+
+Needs Akai's MPC plugin builder SDK 1.1 (`MPC_SDK`), a checkout of
+[mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) for packaging (`MPC_VST`), Docker and Python with Pillow.
+
+## Credits
+* **[The Usual Suspects](https://dsp56300.com)** and the [gearmulator](https://github.com/dsp56300/gearmulator) contributors:
+  Jade itself, the JD-990 emulation. The knobs, logo and routing pictures in this skin come from Jade's "Beely" skin.
+* **Johannes Schultz**: [JDTools](https://github.com/sagamusix/JDTools), used to import JD-800 patches (BSD-3-Clause).
+* **Rich Geldreich** and others: miniz (MIT).
+* **Petr Kobalicek**: [AsmJit](https://asmjit.com) (zlib), the effect code generator.
+* **Dominic Mazzoni** and **Julius O. Smith**: libresample.
+* **Christian Robertson / Google**: Roboto Condensed (SIL Open Font License, [tools/fonts](tools/fonts)).
+* MPC port, front end and skin layout: sd88me, built on the Mini-JV port and Akai's MPC plugin builder SDK.
+
+Support the original authors. If you like this port, you can [buy me a coffee](https://ko-fi.com/sd88me).
+
+## Licence
+GPL-3.0 ([LICENSE.md](LICENSE.md)), as gearmulator. The vendored upstream code is listed in [VENDORED.md](VENDORED.md); third-party licence texts are in
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+This project is not affiliated with or endorsed by Roland, Akai Professional or inMusic. Product names are used only to say
+what the software emulates and runs on. No ROMs are included or will be provided.

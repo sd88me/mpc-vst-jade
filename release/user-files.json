@@ -1,0 +1,67 @@
+[
+  {
+    "path": "jade-roms/roms",
+    "label": "JD-990 ROMs",
+    "description": "Your own JD-990 firmware (OS 1.05) and its three wave ROMs. They are not included with the plugin. SR-JV80 expansion boards and PCM cards are optional.",
+    "hint": "Firmware (512 KB) and wave ROMs A, B and C (2 MB each). Board files need SR-JV in their name.",
+    "rules": [
+      {
+        "label": "SR-JV80 expansion board",
+        "ext": [
+          ".bin"
+        ],
+        "size_min": 2097152,
+        "size_max": 8388608,
+        "name_contains": "SR-JV",
+        "unverified": true,
+        "note": "Taken as an expansion board by its name."
+      },
+      {
+        "label": "PCM card",
+        "ext": [
+          ".bin"
+        ],
+        "size_min": 524288,
+        "size_max": 2097152,
+        "name_contains": "SO-",
+        "unverified": true,
+        "note": "Taken as a PCM card by its name (SO-PCM1, SO-JD80)."
+      },
+      {
+        "label": "JD-990 firmware OS 1.05",
+        "ext": [
+          ".bin"
+        ],
+        "size": 524288,
+        "unverified": true,
+        "note": "The right size. Jade accepts only OS 1.05 and says so on its display otherwise."
+      },
+      {
+        "label": "Wave ROM A, B or C",
+        "ext": [
+          ".bin"
+        ],
+        "size": 2097152,
+        "unverified": true,
+        "note": "The right size. Jade checks the exact chip itself when it loads."
+      }
+    ]
+  },
+  {
+    "path": "jade-roms/banks",
+    "label": "Your patch banks (optional)",
+    "description": "JD-990 or JD-800 SysEx or MIDI files, one bank per file.",
+    "rules": [
+      {
+        "label": "Patch bank",
+        "ext": [
+          ".syx",
+          ".mid"
+        ],
+        "size_max": 4194304,
+        "unverified": true,
+        "note": "Jade lists the patches it finds in it."
+      }
+    ]
+  }
+]

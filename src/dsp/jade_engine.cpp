@@ -46,6 +46,9 @@ namespace
 	constexpr uint32_t RingSize = 4096, RingMask = RingSize - 1;
 	constexpr int TargetMin = 448, TargetMargin = 256, TargetMax = 2048;
 	constexpr int Chunk = 64, Fade = 256;
+	// A patch load makes the effect DSPs recompile, several blocks' worth of work at once (480 % of a block on a Live III):
+	// the emulator first runs this far ahead, then sends it, and stays ahead for LoadHold frames.
+	constexpr int LoadTarget = 2600, LoadHold = 17640;
 
 	// ---- files ------------------------------------------------------------------------------------------------------------
 	bool readFile(const std::string& _path, std::vector<uint8_t>& _out, size_t _max = 16u << 20)
@@ -846,10 +849,14 @@ struct Engine::Impl
 		std::vector<Event> pendingEvents;
 		uint32_t logged = 0;
 		quiet.store(false);
+		uint64_t boostUntil = 0;       // ring position up to which the emulator runs further ahead (a patch load)
+		bool loadWaiting = false;
 		while (!quit.load(std::memory_order_relaxed))
 		{
 			const uint64_t r = ringRead.load(std::memory_order_acquire), w = ringWrite.load(std::memory_order_relaxed);
-			if (static_cast<int>(w - r) >= target.load(std::memory_order_relaxed))
+			const int ahead = loadWaiting || w < boostUntil ? std::max(LoadTarget, target.load(std::memory_order_relaxed))
+			                                                : target.load(std::memory_order_relaxed);
+			if (static_cast<int>(w - r) >= ahead)
 			{
 				const uint32_t u = underruns.load(std::memory_order_relaxed);
 				if (u != logged)
@@ -880,8 +887,12 @@ struct Engine::Impl
 						pcm = wantPcm;
 						sendAll = true;
 					}
+					else if (sendAll && (!loadWaiting || static_cast<int>(w - r) < LoadTarget - Chunk))
+						loadWaiting = true;   // run ahead first
 					else if (sendAll)
 					{
+						loadWaiting = false;
+						boostUntil = w + LoadHold;
 						all = patch;
 						load = true;
 						sendAll = false;

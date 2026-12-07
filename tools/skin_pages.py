@@ -84,7 +84,7 @@ class Page:
                         size, size, "Vertical")
         self.kids.append(tui.entry(key, comp, {"version": 1, "handleName": "Data"}, "%d %d %d %d" % (x + (w - size) // 2, y + 17, size, size),
                                    remap=tui.P(key), focus="Yes"))
-        self.kids.append(tui.label("Value", "%d %d %d 22" % (x, y + 17 + size, w), remap=tui.P(key),
+        self.kids.append(tui.label("Value", "%d %d %d 19" % (x, y + 17 + size, w), remap=tui.P(key),
                                    just="horizontallyCentred verticallyCentred", colour="ffa8d4ff", style="Medium",
                                    case="Original", h=18.0))
         if opts:
@@ -95,7 +95,7 @@ class Page:
         self.header(x0 + 8, x1 - 8, y0 + 14, title, q=q)
         w = (x1 - x0 - 12) // max(len(controls), 1)
         for i, c in enumerate(controls):
-            self.knob(c[0], x0 + 6 + i * w, y0 + 22, w, c[1], c[2] if len(c) > 2 else None, colour, size)
+            self.knob(c[0], x0 + 6 + i * w, y0 + 20, w, c[1], c[2] if len(c) > 2 else None, colour, size)
         if q:
             self.qlink_group((x0, y0, x1, y0 + h), [c[0] for c in controls[:4]])
 
@@ -302,7 +302,7 @@ def banks_page():
                             colour="ffe8eaec", style="Medium", case="Original", h=19.0))
     p.sample["patch_page_text$"] = "Preset A   1 / 3"
     p.momentary("patch_page_next", 1152, y, 110, 40, "PAGE >", size=15)
-    p.qlink_group((16, 92, 1268, 576), ["browse_bank_index", "preset", "patch_page_index"])
+    p.qlink_group((16, 92, 1268, 570), ["browse_bank_index", "preset", "patch_page_index"])
     return p
 
 

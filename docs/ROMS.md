@@ -24,4 +24,4 @@ The LCD says what is missing ("No wave ROM A", "Need JD-990 OS 1.05").
 
 One board and one card are fitted at a time, so moving to a bank that needs another restarts the emulated unit (a short gap).
 
-For `./build-sdk.sh beta`, keep your set in `~/roms/jd990/` (firmware and wave chips), `expansions/` and `banks/` under it.
+For `./build-sdk.sh beta` and `test`, keep your set in `~/roms/jd990/` (firmware and wave chips), `expansions/` and `banks/` under it.

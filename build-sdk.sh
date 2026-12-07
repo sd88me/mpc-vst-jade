@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build Jade into build/sdk/"sd88me - VST - Jade"/ (arm64, MPC Gen2), with gcc in Docker as the other gearmulator ports.
-#   ./build-sdk.sh          the plugin folder (plugin.json, version.xml, Plugin Skins, VST/jade-arm64.so, jade-roms/)
+# Build Jade into build/sdk/"sd88me - VST - Jade"/ for both CPUs (arm64: MPC Gen2; armv7: Gen1 and Force), with gcc in Docker.
+#   ./build-sdk.sh          the plugin folder (plugin.json, version.xml, Plugin Skins, VST/)
 #   ./build-sdk.sh beta     "Jade Beta" (uid JadB) with your ROMs inside, for a device test. Never a release.
 #   ./build-sdk.sh test     tests/run.sh (ASan/UBSan, your firmware)
 # MPC_SDK: the plugin builder checkout. JADE_ROMS: your ROM folder (default ~/roms/jd990).
@@ -12,30 +12,35 @@ SDK="${MPC_SDK:-$HOME/mpc-plugin-builder-sdk}"
 python3 tools/gen_params.py
 if [ "${1:-}" = test ]; then exec env MPC_SDK="$SDK" tests/run.sh; fi
 
-NAME="Jade"; UIDS=Jade; SLUG=jade; B=build/a64
-if [ "${1:-}" = beta ]; then NAME="Jade Beta"; UIDS=JadB; SLUG=jadebeta; B=build/a64-beta; fi
+NAME="Jade"; UIDS=Jade; SLUG=jade; V=""
+if [ "${1:-}" = beta ]; then NAME="Jade Beta"; UIDS=JadB; SLUG=jadebeta; V="-beta"; fi
 FOLDER="build/sdk/sd88me - VST - $NAME"
-IMAGE=jade-a64-builder
+IMAGE=jade-builder
 docker image inspect $IMAGE >/dev/null 2>&1 || docker build -q -t $IMAGE -f scripts/Dockerfile scripts
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/b -v "$SDK":/sdk:ro -w /b $IMAGE bash -euc "
-  cmake -S . -B $B -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/aarch64-toolchain.cmake -DMPC_SDK=/sdk -DJADE_NAME='$NAME' -DJADE_UID=$UIDS >/dev/null
-  cmake --build $B --target jade_plugin
-  aarch64-linux-gnu-strip -s $B/jade.so"
+for a in "a64 aarch64 aarch64-linux-gnu" "a32 arm arm-linux-gnueabihf"; do
+  set -- $a
+  docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/b -v "$SDK":/sdk:ro -w /b $IMAGE bash -euc "
+    cmake -S . -B build/$1$V -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/$2-toolchain.cmake -DMPC_SDK=/sdk -DJADE_NAME='$NAME' -DJADE_UID=$UIDS >/dev/null
+    cmake --build build/$1$V --target jade_plugin
+    $3-strip -s build/$1$V/jade.so"
+done
 
-rm -rf "$FOLDER"; mkdir -p "$FOLDER/VST" "$FOLDER/Plugin Skins" "$FOLDER/jade-roms/roms" "$FOLDER/jade-roms/banks"
-cp "$B/jade.so" "$FOLDER/VST/$SLUG-arm64.so"
-cp LICENSE.md "$FOLDER/"
+rm -rf "$FOLDER"; mkdir -p "$FOLDER/VST" "$FOLDER/Plugin Skins"
+cp "build/a64$V/jade.so" "$FOLDER/VST/$SLUG-arm64.so"
+cp "build/a32$V/jade.so" "$FOLDER/VST/$SLUG-arm32.so"
+cp LICENSE.md THIRD_PARTY.md "$FOLDER/"
 python3 - "$NAME" "$SLUG" "$UIDS" "$FOLDER" <<'PY'
 import json, sys
 name, slug, uid, folder = sys.argv[1:]
 m = json.load(open("plugin.json"))
-m.update(name=name, uid=uid, file64="VST/%s-arm64.so" % slug)
+m.update(name=name, uid=uid, file32="VST/%s-arm32.so" % slug, file64="VST/%s-arm64.so" % slug)
 json.dump(m, open(folder + "/plugin.json", "w"), indent=2)
-open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<plugincontent version="1.0">\n    <version>%s.0</version>\n    <uiversion>0.1.0.0</uiversion>\n</plugincontent>\n' % m["version"])
+open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<plugincontent version="1.0">\n    <version>%s.0</version>\n    <uiversion>%s.0</uiversion>\n</plugincontent>\n' % (m["version"], m["version"]))
 PY
 # a beta for the device carries your ROMs (the update replaces the whole folder)
 if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
   R="${JADE_ROMS:-$HOME/roms/jd990}"
+  mkdir -p "$FOLDER/jade-roms/roms" "$FOLDER/jade-roms/banks"
   find "$R" -maxdepth 1 -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/roms/" \;
   [ -d "$R/expansions" ] && find "$R/expansions" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/roms/" \;
   [ -d "$R/banks" ] && find "$R/banks" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/banks/" \;

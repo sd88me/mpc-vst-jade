@@ -88,6 +88,8 @@ std::string dataDir()
     const std::string f = mpc::detail::computePluginFolder();   // not pluginFolder(): its static string crashes at dlclose
     const std::string a = f + "/jade-roms", b = f + "/Content/jade-roms";
     if (!isDir(a) && isDir(b)) return b;
+    // not in the package (the installer keeps this folder as the user's), so make it here, ready for the ROMs
+    for (const char* d : {"", "/roms", "/banks"}) ::mkdir((a + d).c_str(), 0755);
     return a;
 }
 
