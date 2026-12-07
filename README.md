@@ -4,6 +4,8 @@ A native MPC OS instrument built on **Jade**, The Usual Suspects' emulation of t
 ([gearmulator](https://github.com/dsp56300/gearmulator)). It runs the unit's own firmware, so you need your own ROMs:
 none are included.
 
+More from SD88ME: [sd88me.github.io](https://sd88me.github.io/)
+
 | Build | Devices | Status |
 | --- | --- | --- |
 | 64-bit (aarch64) | MPC Live III and other Gen2 | Tested on an MPC Live III, MPC OS 3.11.0 |
@@ -31,7 +33,7 @@ none are included.
 | ![LFO](docs/screenshots/lfo.png) | ![CTRL](docs/screenshots/ctrl.png) |
 | ![WAVES](docs/screenshots/waves.png) | ![Naming keyboard](docs/screenshots/keyboard.png) |
 
-BANKS and TONE are from an MPC Live III; the others are rendered from the skin with sample values.
+PLAY, BANKS and TONE are from an MPC Live III; the others are rendered from the skin with sample values.
 
 ## Install
 
