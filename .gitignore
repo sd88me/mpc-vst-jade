@@ -1,0 +1,12 @@
+build/
+dist/
+out/
+*.log
+__pycache__/
+# ROMs and sound data never go in the repo
+roms/
+jade-roms/
+*.bin
+*.mid
+*.zip
+*.rar
