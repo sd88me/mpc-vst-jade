@@ -1,0 +1,15 @@
+{
+  "name": "Jade",
+  "manufacturer": "sd88me",
+  "version": "0.1.0",
+  "kind": "instrument",
+  "uid": "Jade",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file64": "VST/jade-arm64.so",
+  "description": "Jade (The Usual Suspects / gearmulator): JD-990 emulation. Needs your own JD-990 ROMs in jade-roms/roms/ inside the plugin folder.",
+  "author": "sd88me",
+  "url": "https://github.com/sd88me/mpc-vst-jade",
+  "license": "GPL-3.0"
+}

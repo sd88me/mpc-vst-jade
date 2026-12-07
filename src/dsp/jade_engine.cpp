@@ -156,6 +156,7 @@ struct Engine::Impl
 	// ---- loaded once by the emulator thread, read-only afterwards (published by `ready`) ----
 	jadeLib::Rom rom;
 	jadeLib::WaveRom waveRom;
+	std::vector<uint8_t> pcm;      // the three wave chips, as the board takes them
 	std::vector<std::string> intWaves;
 	std::vector<Card> cards;
 	std::vector<Bank> banks;
@@ -179,11 +180,12 @@ struct Engine::Impl
 	int bank = 1, index = 0;       // Preset A, first patch
 	int browseBank = 1, browsePage = 0, bankPage = 0;
 	std::array<int, 4> wavePage{{-1, -1, -1, -1}};
-	int octave = 0;
+	std::atomic<int> octave{0};    // midi() reads it on the audio thread
 	std::array<int8_t, 128> heldAs{};   // the note each held key was sent as (octave may change meanwhile)
 	uint32_t serial = 1;
 	std::map<std::string, std::array<int, 4>> macroBase;
-	bool edited = false;
+	std::string cardLoaded;                // the expansion image patches are decoded from (8 MB: keep the last one)
+	jadeLib::ExpansionRom cardImage;
 
 	// ---- audio ----
 	std::vector<float> ring = std::vector<float>(RingSize * 2, 0.0f);
@@ -256,11 +258,19 @@ struct Engine::Impl
 		waveRom = jadeLib::WaveRom(chips);
 		if (!waveRom.isValid())
 		{
+#ifdef JADE_TEST
+			if (std::getenv("JADE_SILENT_WAVES"))   // offline tests without the wave chips: everything runs, silently
+			{
+				pcm.assign(3 * jadeLib::WaveRom::ChipSize, 0);
+				return true;
+			}
+#endif
 			const char* missing = chips[0].empty() ? "A" : chips[1].empty() ? "B" : "C";
 			error = std::string("No wave ROM ") + missing;
 			return false;
 		}
 		intWaves = jadeLib::RomLoader::readWaveNames(waveRom);
+		pcm.assign(waveRom.getData().begin(), waveRom.getData().end());
 		return true;
 	}
 
@@ -406,7 +416,7 @@ struct Engine::Impl
 	}
 
 	// ---- patches ----------------------------------------------------------------------------------------------------------
-	bool fetchPatch(const Bank& _b, int _i, PatchData& _out) const
+	bool fetchPatch(const Bank& _b, int _i, PatchData& _out)
 	{
 		Dump dump;
 		if (_b.kind == BankKind::Rom)
@@ -415,7 +425,12 @@ struct Engine::Impl
 			dump = _b.dumps[static_cast<size_t>(_i)];
 		else if (const Card* c = findCard(_b.card))
 		{
-			const auto exp = jadeLib::RomLoader::loadExpansion(c->file);
+			if (cardLoaded != c->file.name)
+			{
+				cardImage = jadeLib::RomLoader::loadExpansion(c->file);
+				cardLoaded = c->file.name;
+			}
+			const auto& exp = cardImage;
 			if (!exp.isValid())
 				return false;
 			const auto info = jadeLib::srjv::getCardInfo(exp.getData());
@@ -458,7 +473,6 @@ struct Engine::Impl
 		dirty.fill(false);
 		macroBase.clear();
 		wavePage.fill(-1);
-		edited = false;
 		++serial;
 	}
 
@@ -495,7 +509,6 @@ struct Engine::Impl
 		patch[_off] = _v;
 		dirty[_off] = true;
 		anyDirty = true;
-		edited = true;
 	}
 
 	void writeParam(const PatchParam& _p, int _v)
@@ -642,7 +655,7 @@ struct Engine::Impl
 			return r;
 		};
 		return "{\"jade\":1,\"bank\":\"" + esc(banks[static_cast<size_t>(bank)].name) + "\",\"index\":" + std::to_string(index)
-			+ ",\"octave\":" + std::to_string(octave) + ",\"exp\":\"" + esc(wantExp) + "\",\"pcm\":\"" + esc(wantPcm)
+			+ ",\"octave\":" + std::to_string(octave.load()) + ",\"exp\":\"" + esc(wantExp) + "\",\"pcm\":\"" + esc(wantPcm)
 			+ "\",\"data\":\"" + hex + "\"}";
 	}
 
@@ -664,19 +677,20 @@ struct Engine::Impl
 
 	void applyState(const std::string& _s)
 	{
+		std::lock_guard<std::mutex> g(mu);
+		if (!ready.load())
+			pendingState = _s;
+		else
+			restore(_s);
+	}
+
+	bool restore(const std::string& _s)   // mu held
+	{
 		if (field(_s, "jade") != "1")
-			return;
-		{
-			std::lock_guard<std::mutex> g(mu);
-			if (!ready.load())
-			{
-				pendingState = _s;
-				return;
-			}
-		}
+			return false;
 		const std::string hex = field(_s, "data");
 		if (hex.size() != PatchSize * 2 || banks.empty())
-			return;
+			return false;
 		PatchData d;
 		for (size_t i = 0; i < PatchSize; ++i)
 		{
@@ -687,16 +701,17 @@ struct Engine::Impl
 		for (size_t b = 0; b < banks.size(); ++b)
 			if (banks[b].name == name)
 				bank = static_cast<int>(b);
+		bank = std::clamp(bank, 0, static_cast<int>(banks.size()) - 1);
 		index = std::clamp(std::atoi(field(_s, "index").c_str()), 0, static_cast<int>(banks[static_cast<size_t>(bank)].names.size()) - 1);
 		browseBank = bank;
 		browsePage = index / PatchTiles;
 		bankPage = bank / BankTiles;
 		octave = std::clamp(std::atoi(field(_s, "octave").c_str()), -3, 3);
-		std::lock_guard<std::mutex> g(mu);
 		patch = d;
 		wantExp = field(_s, "exp");
 		wantPcm = field(_s, "pcm");
 		patchReplaced();
+		return true;
 	}
 
 	// ---- the emulator thread ----------------------------------------------------------------------------------------------
@@ -711,7 +726,7 @@ struct Engine::Impl
 					exp.push_back(std::move(e));
 			}
 		board.reset();
-		board = std::make_unique<jadeLib::Jade>(rom.getData(), waveRom.getData(), exp);
+		board = std::make_unique<jadeLib::Jade>(rom.getData(), pcm, exp);
 		fittedExp = _exp;
 		fittedPcm = _pcm;
 		return board->isValid();
@@ -764,28 +779,28 @@ struct Engine::Impl
 		if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) != 0)
 			std::fprintf(stderr, "Jade: no realtime priority, continuing\n");
 
-		// the banks are readable now; a state given meanwhile wins over the first patch
-		std::string pend;
+		if (banks.empty())
 		{
-			std::lock_guard<std::mutex> g(mu);
-			pend.swap(pendingState);
+			error = "No patches found";
+			failed.store(true);
+			return;
 		}
-		ready.store(true);
-		if (pend.empty())
 		{
-			PatchData d;
-			if (fetchPatch(banks[1], 0, d))
+			// every set / get returns early until `ready`, so the first patch (or the state given meanwhile) goes in alone
+			std::lock_guard<std::mutex> g(mu);
+			if (pendingState.empty() || !restore(pendingState))
 			{
-				std::lock_guard<std::mutex> g(mu);
-				if (!sendAll)
+				bank = browseBank = std::min(1, static_cast<int>(banks.size()) - 1);
+				PatchData d;
+				if (fetchPatch(banks[static_cast<size_t>(bank)], 0, d))
 				{
 					patch = d;
 					patchReplaced();
 				}
 			}
+			pendingState.clear();
+			ready.store(true);
 		}
-		else
-			applyState(pend);
 
 		std::string exp, pcm;
 		{
@@ -795,8 +810,8 @@ struct Engine::Impl
 		}
 		if (!fitBoard(exp, pcm))
 		{
-			failed.store(true);
 			error = "JD-990 did not boot";
+			failed.store(true);
 			return;
 		}
 
@@ -873,8 +888,8 @@ struct Engine::Impl
 				renderToRing(Fade, 1.0f, 0.0f);
 				if (!fitBoard(exp, pcm))
 				{
-					failed.store(true);
 					error = "JD-990 did not boot";
+					failed.store(true);
 					return;
 				}
 				quiet.store(false);
@@ -929,16 +944,13 @@ void Engine::midi(const uint8_t* _msg, int _len, int _sampleOffset)
 	if (st < 0x80 || st >= 0xf0)
 		return;
 	const uint8_t type = st & 0xf0;
-	if (type == 0xc0)   // program change: a patch of the current bank
-	{
-		m->loadPatch(m->bank, a);
+	if (type == 0xc0)   // program change: set("program") from the caller's worker, never decoded on the audio thread
 		return;
-	}
 	if (type == 0xb0 && (a == 0 || a == 32))   // bank select: the banks are the plugin's own
 		return;
 	if (type == 0x90 && b)
 	{
-		const int n = a + m->octave * 12;
+		const int n = a + m->octave.load() * 12;
 		if (n < 0 || n > 127)
 			return;
 		m->heldAs[a] = static_cast<int8_t>(n);
@@ -1003,6 +1015,7 @@ void Engine::set(const char* _key, const char* _value)
 	if (!e.ready.load())
 		return;
 	const int nb = static_cast<int>(e.banks.size());
+	if (k == "program") { e.loadPatch(e.bank, v); return; }
 	if (k == "preset") { e.selectGlobal(v); return; }
 	if (k == "preset_step") { e.step(v); return; }
 	if (k == "bank_select") { if (v != e.bank) e.loadPatch(v, 0); return; }
@@ -1155,7 +1168,7 @@ bool Engine::get(const char* _key, char* _out, int _size)
 		if (on) return num(e.browseBank == e.bank && i == e.index);
 		return put(i < static_cast<int>(br.names.size()) ? br.names[static_cast<size_t>(i)] : "");
 	}
-	if (k == "octave_transpose") return num(e.octave);
+	if (k == "octave_transpose") return num(e.octave.load());
 	if (k.rfind("tone_sw_", 0) == 0)
 	{
 		std::lock_guard<std::mutex> g(e.mu);

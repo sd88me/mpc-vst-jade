@@ -22,7 +22,8 @@ namespace jade
 		Engine(const Engine&) = delete;
 		Engine& operator=(const Engine&) = delete;
 
-		// One caller at a time (the front end's lock) for set / get / midi.
+		// One caller at a time (the front end's lock) for set / get / getState. midi, render and set("host_block") are for
+		// the audio thread and need no lock.
 		void set(const char* _key, const char* _value);
 		bool get(const char* _key, char* _out, int _size);
 		std::string getState();
