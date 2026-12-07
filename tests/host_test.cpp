@@ -172,9 +172,30 @@ int main()
     CHECK(engi(a, "PatchPan") == 0, "NRPN sets a parameter (%d)", engi(a, "PatchPan"));
     run(a, 100, {{0xC0, 7}}); settle(a, 100);
     CHECK(engi(a, "preset") == 64 + 7, "program change picks a patch of the bank (%d)", engi(a, "preset"));
-    run(a, 300, {{0x90, 60, 100}, {0x90, 64, 100}, {0x93, 67, 100}});
-    std::printf("       rms with three notes %.4f\n", g_rms);
-    run(a, 100, {{0x80, 60, 0}, {0x80, 64, 0}, {0x83, 67, 0}});
+    const int fa = engi(a, "ToneATvfEnvTime1");
+    set(a, "macro_f_attack", fa > 50 ? 5 : 95); settle(a, 200);
+    CHECK(engi(a, "ToneATvfEnvTime1") != fa, "filter envelope macro moves the tone (%d -> %d)", fa, engi(a, "ToneATvfEnvTime1"));
+
+    std::printf("== sound\n");
+    set(a, "octave_transpose", 0); run(a, 60); settle(a);
+    if (eng(a, "wavename_0").find("--") != std::string::npos) std::printf("       no wave ROMs: skipped\n");
+    else
+    {
+        for (const int p : {64, 0, 128})   // Preset A, Internal, Preset B
+        {
+            set(a, "preset", (float)p); settle(a, 300);
+            run(a, 300, {{0x90, 60, 100}, {0x90, 64, 100}, {0x90, 67, 100}});
+            const double held = g_rms;
+            CHECK(held > 0.003 && held < 0.7, "\"%s\" sounds (rms %.4f)", eng(a, "patch_name").c_str(), held);
+            run(a, 50, {{0x80, 60, 0}, {0x80, 64, 0}, {0x80, 67, 0}});
+            run(a, 1200); run(a, 200);
+            CHECK(g_rms < held, "and dies away after the keys (rms %.5f)", g_rms);
+        }
+        run(a, 300, {{0x95, 60, 100}});
+        CHECK(g_rms > 0.001, "a note on channel 6 plays (rms %.4f)", g_rms);
+        run(a, 800, {{0x85, 60, 0}});
+    }
+    set(a, "preset", 71); settle(a, 200);
 
     std::printf("== RANDOM, favourites\n");
     const int was = engi(a, "preset");
@@ -230,12 +251,48 @@ int main()
     else
     {
         run(a, 700); settle(a, 200);
+        CHECK(eng(a, "bank_name") == "Vintage Synth" || eng(a, "bank_name") == "JD80-01", "card bank named from its file (\"%s\")", eng(a, "bank_name").c_str());
         CHECK(!eng(a, "patch_name").empty(), "card bank \"%s\", patch \"%s\"", eng(a, "bank_name").c_str(), eng(a, "patch_name").c_str());
         set(a, "ToneAWaveSource", 2); settle(a, 200);
         CHECK(eng(a, "wavename_0").find("--") == std::string::npos, "card wave name \"%s\"", eng(a, "wavename_0").c_str());
         set(a, "ToneAWave", 0); settle(a, 100);
         tap(a, "wavepage_next_0"); tap(a, "wavetile_0_3"); settle(a, 100);
         CHECK(engi(a, "ToneAWave") == 26, "a wave tile sets the wave (%d)", engi(a, "ToneAWave"));
+    }
+    std::printf("== JD-800 library\n");
+    int slBank = -1;
+    for (int i = 3; i < 64 && slBank < 0; i++)
+    {
+        char v[16]; std::snprintf(v, sizeof v, "%d", i);
+        jade_dbg_engine_set(a, "bank_select", v);
+        if (engi(a, "bank_select") == i && eng(a, "bank_name") == "sl-jd80-01p") slBank = i;
+    }
+    if (slBank < 0) std::printf("       not in the ROM folder: skipped\n");
+    else
+    {
+        run(a, 1500); settle(a, 200);
+        int card = 0, heard = 0;
+        const int base = engi(a, "preset");
+        for (int i = 0; i < 64 && !heard; i++)
+        {
+            char v[16]; std::snprintf(v, sizeof v, "%d", base + i);
+            jade_dbg_engine_set(a, "preset", v);
+            for (int t = 0; t < 4; t++)
+            {
+                const std::string L(1, "ABCD"[t]);
+                if (!(engi(a, "PatchLayerTone") & 1 << t) || engi(a, ("Tone" + L + "WaveSource").c_str()) != 1) continue;
+                card++;
+                const std::string w = eng(a, ("wavename_" + std::to_string(t)).c_str());
+                CHECK(w.find("--") == std::string::npos, "\"%s\" tone %s plays card wave \"%s\"", eng(a, "patch_name").c_str(), L.c_str(), w.c_str());
+                settle(a, 300);
+                run(a, 300, {{0x90, 60, 100}});
+                CHECK(g_rms > 0.001, "and sounds (rms %.4f)", g_rms);
+                run(a, 200, {{0x80, 60, 0}});
+                heard = 1;
+                break;
+            }
+        }
+        CHECK(card, "a patch of the disk uses its PCM card");
     }
     CHECK(engi(a, "underruns") < 50, "underruns %d", engi(a, "underruns"));
     close(a);

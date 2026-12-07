@@ -20,7 +20,11 @@ pf="$(mktemp -d)"; trap 'rm -rf "$pf"' EXIT
 mkdir -p "$pf/jade-roms/roms" "$pf/jade-roms/banks"
 find "$ROMS" -maxdepth 1 -type f -exec cp {} "$pf/jade-roms/roms/" \;
 # one expansion board, when there is one: the card banks, a board refit and their wave names
-exp="$(ls "${JADE_EXP:-$HOME/roms/jv880/expansions}"/SR-JV80-04* 2>/dev/null | head -1 || true)"
+exp="$(ls "${JADE_EXP:-$ROMS/expansions}"/SR-JV80-04* 2>/dev/null | grep -v ':[^/]*$' | head -1 || true)"
 [ -n "$exp" ] && cp "$exp" "$pf/jade-roms/roms/"
+# and one disk of the JD-800 library: its patches (a user bank) with the PCM card they play from
+for f in "$ROMS/expansions/SO-JD80-01.bin:roms" "$ROMS/banks/sl-jd80-01p.syx:banks"; do
+  [ -f "${f%:*}" ] && cp "${f%:*}" "$pf/jade-roms/${f##*:}/"
+done
 cp plugin.json "$pf/"
 MPC_PLUGIN_FOLDER="$pf" JADE_SILENT_WAVES=1 ASAN_OPTIONS=detect_leaks=1 $T/jadetest

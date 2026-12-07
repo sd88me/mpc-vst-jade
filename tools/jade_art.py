@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Jade's skin art. The JV-880 port's LCD / key / window drawing, restyled after the JD-990's own panel (black 2U rack, blue-cyan
 print, white names, orange tone switches, a wide graphic LCD) and upstream Jade's skin: its knobs, wordmark and routing pictures
-(skin/upstream/jadeBeely, GPL-3.0) and its olive LCD. Pillow only. Used by tools/skin_pages.py.
+(skin/upstream/jadeBeely, GPL-3.0) with a blue LCD. Pillow only. Used by tools/skin_pages.py.
 """
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
@@ -24,12 +24,13 @@ AMBER = ORANGE
 KEY = (46, 46, 49)
 LED_ON = GREEN
 LED_OFF = (30, 52, 22)
-LCD_BG = (133, 164, 20)       # upstream's olive
-LCD_HI = (152, 184, 34)
-LCD_LO = (112, 140, 12)
-LCD_INK = (18, 26, 2)
-LCD_INV = (160, 190, 44)      # light text on an ink bar
-LCD_RULE = (74, 94, 8)
+LCD_BG = (30, 78, 186)        # a blue backlight with pale characters (the JV-880's skin is the blue one)
+LCD_HI = (42, 98, 212)
+LCD_LO = (20, 56, 148)
+LCD_INK = (232, 244, 255)     # the lit characters
+LCD_INV = (16, 46, 128)       # dark text on a lit bar
+LCD_RULE = (104, 146, 226)
+LCD_CELL = (50, 106, 218)     # the unlit character cells
 QLINK = (232, 31, 64)         # MPC focus colour (previews only)
 
 
@@ -65,8 +66,8 @@ def panel(w, h, seed=7):
 
 
 def window(img, x0, y0, x1, y1, grid=(8, 4), mid=False):
-    """A small backlit LCD (the rack's display, for the live envelopes): yellow-green glass in a black bezel, a dot grid,
-    a dark mid line for a bipolar envelope. The envelope draws in dark ink on top."""
+    """A small backlit LCD (the rack's display, for the live envelopes): blue glass in a black bezel, a dot grid,
+    a dark mid line for a bipolar envelope. The envelope draws in pale ink on top."""
     d = ImageDraw.Draw(img)
     d.rectangle([x0 - 8, y0 - 8, x1 + 8, y1 + 8], fill=(8, 8, 9))
     d.line([x0 - 8, y1 + 8, x1 + 8, y1 + 8], fill=(60, 62, 68), width=1)
@@ -169,7 +170,7 @@ def film_strip(frames):
 
 # ---- LCD --------------------------------------------------------------------------------------------------------------
 def lcd(w, h, cols=24, rows=1, dividers=(), arrows=()):
-    """The rack's backlit yellow-green LCD in a black bezel with a rolled frame: a dot-cell grid (art), bright in the middle;
+    """The rack's backlit blue LCD in a black bezel with a rolled frame: a dot-cell grid (art), bright in the middle;
     live text goes on top as Labels. dividers: printed rules between fields; arrows: (x, -1|1) step arrows (touch zones on top)."""
     img = Image.new("RGBA", (w, h), (6, 6, 7, 255))
     d = ImageDraw.Draw(img)
@@ -183,7 +184,7 @@ def lcd(w, h, cols=24, rows=1, dividers=(), arrows=()):
     for r in range(rows):
         for c in range(cols):
             x, y = gx0 + 4 + c * cw, gy0 + 3 + r * chh
-            d.rectangle([x + 1, y + 1, x + cw - 2, y + chh - 2], outline=(122, 150, 18))
+            d.rectangle([x + 1, y + 1, x + cw - 2, y + chh - 2], outline=LCD_CELL)
     for cx, direction in arrows:
         cy, hw, hh = h // 2, 6, 10
         pts = [(cx + hw, cy - hh), (cx + hw, cy + hh), (cx - hw, cy)] if direction < 0 else [(cx - hw, cy - hh), (cx - hw, cy + hh), (cx + hw, cy)]

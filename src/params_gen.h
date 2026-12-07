@@ -758,8 +758,12 @@ static const PSpec g_pspecs[] = {
     {"kb_shift", "KEY SHIFT", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"kb_cancel", "KEY CANCEL", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"kb_save", "KEY SAVE", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},
+    {"macro_f_attack", "FILT ATTACK", 0.0f, 100.0f, 0.0f, 1024, nullptr, 0, -1, 0.0f, 0, nullptr},
+    {"macro_f_decay", "FILT DECAY", 0.0f, 100.0f, 30.0f, 1024, nullptr, 0, -1, 0.0f, 0, nullptr},
+    {"macro_f_sustain", "FILT SUSTAIN", 0.0f, 100.0f, 100.0f, 1024, nullptr, 0, -1, 0.0f, 0, nullptr},
+    {"macro_f_release", "FILT RELEASE", 0.0f, 100.0f, 0.0f, 1024, nullptr, 0, -1, 0.0f, 0, nullptr},
 };
-static const int kNumParams = 703;
+static const int kNumParams = 707;
 static const int kUiParam = 542;
 static const int kRandom = 543;
 static const int kFavSave = 544;

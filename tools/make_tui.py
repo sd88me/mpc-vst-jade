@@ -96,16 +96,19 @@ def definitions():
     return [{"key": "knob overlay", "value": knob_overlay}]
 
 
-def envelope(handles, name, line="ff121a02", accent="ff121a02"):
+LCD_INK, LCD_BG = "ffe8f4ff", "ff1e4eba"   # jade_art's LCD_INK / LCD_BG
+
+
+def envelope(handles, name, line=LCD_INK, accent=LCD_INK):
     """The live envelope widget, transparent (the window art shows through), stage letters hidden. handles: [(key, binding)]."""
     return Obj(*([("version", 1), ("envelopeType", "Pitch" if handles[0][0].startswith("pitch") else "ADSR"),
                   ("envelopeStyle", "WithoutHeader"), ("envelopeName", name),
                   ("backgroundColour", "00000000"), ("scaleColour", "00000000"), ("lineColour", line), ("fillColour", "00000000"),
-                  ("highlightColour", "2a121a02"), ("lineWidth", 3), ("handleWidth", 26), ("handleHeight", 26), ("handleShape", "Circle"),
-                  ("handleLineWidth", 2), ("handleLineColour", accent), ("handleFillColour", "ffa0be2c"), ("handleTextColour", "00000000"),
-                  ("handleLineWidthOnPressed", 3), ("handleLineColourOnPressed", "ff121a02"), ("handleFillColourOnPressed", "ff121a02"),
-                  ("handleTextColourOnPressed", "00000000"), ("handleArrowLineColourOnPressed", "ff121a02"),
-                  ("handleArrowFillColourOnPressed", "ffa0be2c")]
+                  ("highlightColour", "2ae8f4ff"), ("lineWidth", 3), ("handleWidth", 26), ("handleHeight", 26), ("handleShape", "Circle"),
+                  ("handleLineWidth", 2), ("handleLineColour", accent), ("handleFillColour", LCD_BG), ("handleTextColour", "00000000"),
+                  ("handleLineWidthOnPressed", 3), ("handleLineColourOnPressed", LCD_INK), ("handleFillColourOnPressed", LCD_INK),
+                  ("handleTextColourOnPressed", "00000000"), ("handleArrowLineColourOnPressed", LCD_INK),
+                  ("handleArrowFillColourOnPressed", LCD_BG)]
                  + handles
                  + ([("attackShapeHandle", "Invalid"), ("decayShapeHandle", "Invalid"), ("releaseShapeHandle", "Invalid")]
                     if not handles[0][0].startswith("pitch") else [])
@@ -160,7 +163,7 @@ def slider_defs():
         ts = {"version": 1, "font": {"version": 1, "name": "Roboto", "style": "Regular", "height": 20.0}, "colour": "00000000",
               "justification": "horizontallyCentred verticallyCentred", "case": "Original"}
         out.append({"key": "lcdfield%dx%d" % (w, h), "value": component([
-            entry("focus", "Focus", {"version": 1, "backgroundColour": "224ea0e2", "outlineColour": "ff4ea0e2",
+            entry("focus", "Focus", {"version": 1, "backgroundColour": "22ffffff", "outlineColour": "ffe8f4ff",
                                      "backgroundInset": 0.0, "outlineThickness": 2.0}, "0 0 %d %d" % (w, h), visible="WhenFocussed"),
             entry("field", "Knob", {"version": 4, "knobType": "ValueSlider", "textStyle": ts, "dragOrientation": "Horizontal",
                                     "handleName": "Data"}, "0 0 %d %d" % (w, h)),
@@ -238,9 +241,9 @@ def render_preview(page, tab_names, active, qlink_group=0, keyboard=False):
             pts = page.env_samples.get(cd["name"])
             if pts:
                 P_ = [(x + px * w, y + (1 - py) * h) for px, py in pts]
-                d.line(P_, fill=(18, 26, 2), width=3)
+                d.line(P_, fill=art.LCD_INK, width=3)
                 for q in P_:
-                    d.ellipse([q[0] - 8, q[1] - 8, q[0] + 8, q[1] + 8], outline=(18, 26, 2), width=2, fill=(160, 190, 44))
+                    d.ellipse([q[0] - 8, q[1] - 8, q[0] + 8, q[1] + 8], outline=art.LCD_INK, width=2, fill=art.LCD_BG)
         elif typ.startswith("lcdfield"):
             pass
     if page.groups and qlink_group is not None and qlink_group < len(page.groups):
@@ -286,7 +289,7 @@ def main():
         names = [keys_by_fn[i] for i in sorted(keys_by_fn)]
         for p in pages:
             out = os.path.join(PREVIEW, "%s.png" % re.sub(r"[^a-z0-9]+", "_", p.name.lower()).strip("_"))
-            render_preview(p, names, p.fn).save(out)
+            render_preview(p, [p.key_name if i == p.fn else n for i, n in enumerate(names)], p.fn).save(out)
             print("preview", out)
         kb = os.path.join(PREVIEW, "keyboard.png")
         pk = pages[0]

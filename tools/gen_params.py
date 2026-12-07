@@ -4,7 +4,7 @@
   src/params_gen.h            front end: the VST parameter list (key, range, flags, choices, display strings)
 
 The VST order is the append-only contract with saved projects, automation and the skin: params.lock holds it, and this script
-refuses to run if the order it builds no longer starts with that file. New parameters go at the END (see APPENDED).
+refuses to run if the order it builds no longer starts with that file. New parameters go at the END, and params.lock gets them.
 """
 import json, os, re, sys
 
@@ -133,6 +133,12 @@ for c in KB_CHARS:
 for k, n in (("space", "SPACE"), ("bksp", "DELETE"), ("shift", "SHIFT"), ("cancel", "CANCEL"), ("save", "SAVE")):
     momentary("kb_" + k, "KEY " + n, local=True)
 
+# PLAY page filter envelope graph (appended 2026-12-08)
+add("macro_f_attack", "FILT ATTACK", 0, 100, 0)
+add("macro_f_decay", "FILT DECAY", 0, 100, 30)
+add("macro_f_sustain", "FILT SUSTAIN", 0, 100, 100)
+add("macro_f_release", "FILT RELEASE", 0, 100, 0)
+
 keys = [p["key"] for p in P]
 assert len(set(keys)) == len(keys), "duplicate key"
 lockfile = os.path.join(ROOT, "params.lock")
@@ -141,7 +147,7 @@ if os.path.exists(lockfile):
     if keys[:len(lock)] != lock:
         if "--relock" not in sys.argv:   # only before the first release
             sys.exit("the parameter order no longer starts with params.lock: it is frozen (append only)")
-if not os.path.exists(lockfile) or "--relock" in sys.argv:
+if not os.path.exists(lockfile) or "--relock" in sys.argv or len(keys) > len(lock):
     open(lockfile, "w").write("\n".join(keys) + "\n")
 
 K = dict(kMomentary=1, kText=2, kChoice=8, kUi=16, kStep=128, kTile=256, kNoAuto=512, kPolled=1024, kAnchor=2048, kLocal=4096)

@@ -2,7 +2,8 @@
 """Jade's skin pages. Each page's coordinates are defined once, here: a Page draws its static art into a background PNG and
 records the live widgets at the same positions. Structure from the JV-880 port (and Dexed 2.0 before it).
 
-Keys: PLAY, BANKS, COMMON (+ ZONES), FX (GROUP A, GROUP B, EQ), TONE A..D (MAIN, LFO, CTRL, WAVES).
+Keys: PLAY, BANKS, COMMON (+ ZONES), FX (GROUP A, GROUP B, EQ), then TONE, LFO, CTRL and WAVES, each with sub-tabs A..D
+(a key holds 8 sub-tabs at most, so the 16 tone pages cannot share one).
 Controls are upstream Jade's knobs in blocks of up to four = one Q-Link group each, four groups a page at most.
 Content area: 1280 x 628 (the MPC's tab area starts 110 px down the screen).
 """
@@ -84,7 +85,7 @@ class Page:
         self.kids.append(tui.entry(key, comp, {"version": 1, "handleName": "Data"}, "%d %d %d %d" % (x + (w - size) // 2, y + 17, size, size),
                                    remap=tui.P(key), focus="Yes"))
         self.kids.append(tui.label("Value", "%d %d %d 22" % (x, y + 17 + size, w), remap=tui.P(key),
-                                   just="horizontallyCentred verticallyCentred", colour="ffb8e08c", style="Medium",
+                                   just="horizontallyCentred verticallyCentred", colour="ffa8d4ff", style="Medium",
                                    case="Original", h=18.0))
         if opts:
             self.choices[key] = opts
@@ -141,7 +142,7 @@ class Page:
 
     def lcd_text(self, key, x, y, w, h, sample, size=22.0, just="left verticallyCentred"):
         self.kids.append(tui.label("Value", "%d %d %d %d" % (x, y, w, h), remap=tui.P(key), just=just,
-                                   colour="ff121a02", style="Medium", case="Original", h=size))
+                                   colour=tui.LCD_INK, style="Medium", case="Original", h=size))
         self.sample[key + "$"] = sample
 
     def lcd_field(self, key, x, y, w, h):
@@ -181,7 +182,7 @@ class Page:
         d.text((1216, 100), "MAX 20 CHARACTERS", font=art.font(14, 600), fill=art.INK_DIM, anchor="rm")
         name = asset("kb_panel.png", lambda: panel)
         out = [tui.entry("kb panel", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": name}, "0 0 1280 628", ind=ind),
-               tui.entry("kb name", "Label", {"version": 1, "textStyle": tui.text_style(h=36.0, colour="ff121a02", style="Medium", case="Original"),
+               tui.entry("kb name", "Label", {"version": 1, "textStyle": tui.text_style(h=36.0, colour=tui.LCD_INK, style="Medium", case="Original"),
                                               "type": "Value", "handleName": "Data"}, "316 28 880 56", tui.P("fav_name"), ind=ind)]
         kw, kh, gap, x0, y0 = 98, 84, 8, 64, 112
 
@@ -252,12 +253,14 @@ def play_page():
                                           ("macro_tvf_env_depth", "ENV DEPTH", .66), ("macro_lfo_depth", "LFO DEPTH", .5)], "blue", h=152, size=92)
     p.block(520, 96, 1012, "OUTPUT", [("PatchLevel", "LEVEL", 1.0), ("PatchPan", "PAN", .5), ("octave_transpose", "OCTAVE", .5),
                                       ("PatchAnalogFeel", "ANALOG FEEL", .1)], "green", h=152, size=92)
-    p.block(16, 258, 508, "ENVELOPE MACRO", [("macro_attack", "ATTACK", .1), ("macro_decay", "DECAY", .45),
+    p.block(16, 258, 508, "AMP ENVELOPE MACRO", [("macro_attack", "ATTACK", .1), ("macro_decay", "DECAY", .45),
                                              ("macro_sustain", "SUSTAIN", .7), ("macro_release", "RELEASE", .35)], "orange", h=152, size=92)
     p.block(520, 258, 1012, "EFFECTS", [("PatchReverbLevel", "REVERB", .6), ("PatchReverbTime", "REV TIME", .4),
                                         ("PatchChorusLevel", "CHORUS", .5), ("PatchDelayFeedback", "DLY FBACK", .6)], "blue", h=152, size=92)
-    p.envelope_window(28, 440, 1000, 608, "AMP ENVELOPE", tui.adsr_env("macro_attack", "macro_decay", "macro_sustain", "macro_release",
-                      name="macro env"), "macro env", sample=[(0, 0), (.1, 1), (.35, .7), (.7, .7), (.92, 0)])
+    for x0, x1, title, pre, name, pts in ((28, 496, "AMP ENVELOPE", "macro_", "amp macro env", [(0, 0), (.1, 1), (.35, .7), (.7, .7), (.92, 0)]),
+                                          (532, 1000, "FILTER ENVELOPE", "macro_f_", "filter macro env", [(0, 0), (.18, 1), (.45, .5), (.72, .5), (.96, 0)])):
+        p.envelope_window(x0, 440, x1, 608, title, tui.adsr_env(*[pre + s for s in ("attack", "decay", "sustain", "release")], name=name),
+                          name, sample=pts)
     y = tone_switches(p, 106)
     p.header(RX, 1262, y + 40, "EFFECT GROUPS")
     for i, (k, n) in enumerate((("PatchGroupABlock1Sw", "DIST"), ("PatchGroupABlock2Sw", "PHASER"), ("PatchGroupABlock3Sw", "SPECTRUM"),
@@ -425,7 +428,7 @@ def tone_envelopes(p, t):
 def tone_main_page(t):
     L = "ABCD"[t]
     k = lambda s: "Tone%s%s" % (L, s)
-    p = Page("TONE %s" % L, "TONE %s" % L, 4 + t, 0, seed=20 + t)
+    p = Page("TONE %s" % L, "TONE %s" % L, 4, t, seed=20 + t)
     header(p)
     p.block(16, 92, 508, "WAVE", [(k("Wave"), "WAVE", .03), (k("PitchCoarse"), "COARSE", .5), (k("PitchFine"), "FINE", .5),
                                   (k("PitchEnvDepth"), "P.ENV DEPTH", .5)], "green")
@@ -445,7 +448,7 @@ def tone_main_page(t):
 
 def tone_lfo_page(t):
     L = "ABCD"[t]
-    p = Page("TONE %s LFO" % L, "TONE %s" % L, 4 + t, 1, seed=30 + t)
+    p = Page("TONE %s LFO" % L, "LFO %s" % L, 5, t, seed=30 + t)
     header(p)
     for n in (1, 2):
         k = lambda s: "Tone%sLfo%d%s" % (L, n, s)
@@ -467,7 +470,7 @@ def tone_lfo_page(t):
 
 def tone_ctrl_page(t):
     L = "ABCD"[t]
-    p = Page("TONE %s CTRL" % L, "TONE %s" % L, 4 + t, 2, seed=50 + t)
+    p = Page("TONE %s CTRL" % L, "CTRL %s" % L, 6, t, seed=50 + t)
     header(p)
     for s in (1, 2):
         y = 92 + (s - 1) * 136
@@ -492,7 +495,7 @@ def tone_ctrl_page(t):
 
 def tone_waves_page(t):
     L = "ABCD"[t]
-    p = Page("TONE %s WAVES" % L, "TONE %s" % L, 4 + t, 3, seed=40 + t)
+    p = Page("TONE %s WAVES" % L, "WAVES %s" % L, 7, t, seed=40 + t)
     header(p)
     p.header(24, 1000, 104, "WAVES", q=True)
     art.lcd_screen(p.bg, 18, 120, 1008, 530)
@@ -515,6 +518,6 @@ def tone_waves_page(t):
 
 def all_pages():
     pages = [play_page(), banks_page(), common_page(), zones_page(), fx_a_page(), fx_b_page(), eq_page()]
-    for t in range(4):
-        pages += [tone_main_page(t), tone_lfo_page(t), tone_ctrl_page(t), tone_waves_page(t)]
+    for page in (tone_main_page, tone_lfo_page, tone_ctrl_page, tone_waves_page):
+        pages += [page(t) for t in range(4)]
     return pages

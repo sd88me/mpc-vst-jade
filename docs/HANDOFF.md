@@ -1,17 +1,20 @@
 # Handoff
 
 ## State (2026-12-08)
-* Engine, front end, parameters (703, `params.lock`), skin (23 pages), arm64 build, offline test: done.
-* The offline test passes with the real firmware and **silent** wave data (`JADE_SILENT_WAVES`, test builds only).
-* **Never run with the real wave chips, never installed on a device.** Sound, level, MIDI timing and the skin on glass are unverified.
+* Engine, front end, parameters (707, `params.lock`), skin (23 pages, blue LCD), arm64 build, offline test: done.
+* The offline test passes with the real firmware **and wave chips**, including sound checks. The full set (19 SR-JV80, cards,
+  SysEx files) loads: 41 banks, 5228 patches.
+* **Never installed on a device.** Level against hardware / upstream, MIDI timing and the skin on glass are unverified, and
+  nobody has listened to it.
 * The skin has only been seen as mock-ups (`docs/skin-preview/`).
+* Tabs: PLAY, BANKS, COMMON, FX, TONE, LFO, CTRL, WAVES; the last four have sub-tabs A-D (8 sub-tabs a key at most, so the
+  16 tone pages cannot share one).
 
 ## Next
-1. Wave chips into `~/roms/jd990/` (`python3 -I ~/jade-upstream/findwave.py <dirs>` finds them by MD5).
-2. `./build-sdk.sh test` with them; add sound checks (level against upstream's console, notes on any channel, velocity, bend).
-3. Mock-up feedback, then `./build-sdk.sh beta` on the Live III (`mpc_remote.py ... update`, ask before the restart).
-4. Check on the device: CPU, underruns while loading patches (the effect DSPs recompile), the card refit gap.
-5. Force (armv7): the effect DSPs have no 32-bit JIT. Measure before deciding.
+1. `./build-sdk.sh beta` on the Live III (`mpc_remote.py ... update`, ask before the restart).
+2. Check on the device: sound, CPU with real waves, underruns while loading patches (the effect DSPs recompile), the card
+   refit gap, start-up time with all the boards.
+3. Force (armv7): the effect DSPs have no 32-bit JIT. Measure before deciding.
 
 ## Notes
 * The engine's copy of the 486-byte temp patch is the truth; the board is only written to (whole patch on load, DT1 runs on

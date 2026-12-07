@@ -107,6 +107,24 @@ namespace
 		return s;
 	}
 
+	// A card's bank name from its file name ("SR-JV80-04 Vintage Synth - CS 0x....BIN" -> "Vintage Synth", "SO-PCM1-05.bin"
+	// -> "PCM1-05"): the name inside the image is a code ("SYN100"). _inside is used for files named otherwise.
+	std::string cardBankName(const std::string& _file, const std::string& _inside)
+	{
+		std::string s = _file.substr(0, _file.find_last_of('.'));
+		const std::string n = lower(s);
+		if (n.rfind("sr-jv80-", 0) == 0 && s.size() > 11 && s[10] == ' ')
+		{
+			s = s.substr(11, s.find(" - CS ") == std::string::npos ? std::string::npos : s.find(" - CS ") - 11);
+			if (const size_t at = s.find(" of the 60s and 70s"); at != std::string::npos)
+				s.replace(at, std::string::npos, " 60s & 70s");
+			return s;
+		}
+		if (n.rfind("so-", 0) == 0)
+			return s.substr(3);
+		return _inside.empty() ? s : _inside;
+	}
+
 	// ---- a patch parameter by name ----------------------------------------------------------------------------------------
 	const PatchParam* findParam(const char* _name)
 	{
@@ -134,7 +152,7 @@ namespace
 		std::string name;
 		BankKind kind = BankKind::Rom;
 		int rom = 0;              // Rom: jadeLib::PresetBank
-		std::string card;         // Card: the expansion's file name
+		std::string card;         // the expansion file the bank needs fitted (Card, or a JD-800 library's User bank)
 		bool jv80 = false;        // Card: the board's JV-80 bank beside its native JD-990 one
 		std::vector<std::string> names;
 		std::vector<Dump> dumps;  // User
@@ -250,6 +268,9 @@ struct Engine::Impl
 			e.name = f.name;
 			cards.push_back({e, {}});
 		}
+		// bank order: the SR-JV80 boards, then the PCM cards
+		std::stable_sort(cards.begin(), cards.end(), [](const Card& a, const Card& b)
+			{ return a.file.kind == jadeLib::ExpansionRom::Kind::SrJv && b.file.kind != jadeLib::ExpansionRom::Kind::SrJv; });
 		if (!rom.isValid())
 		{
 			error = wrongFirmware ? "Need JD-990 OS 1.05" : "No JD-990 firmware";
@@ -353,7 +374,7 @@ struct Engine::Impl
 					bk.kind = BankKind::Card;
 					bk.card = c.file.name;
 					bk.jv80 = line[0] == 'J';
-					bk.name = (v.empty() ? c.file.name : v) + (bk.jv80 ? " (JV)" : "");
+					bk.name = cardBankName(c.file.name, v) + (bk.jv80 ? " (JV)" : "");
 					banks.push_back(std::move(bk));
 				}
 				else if (line[0] == 'P' && !banks.empty() && banks.back().kind == BankKind::Card)
@@ -388,6 +409,12 @@ struct Engine::Impl
 				bk.names.push_back(jadeLib::sysex::patchName(temp));
 				bk.dumps.push_back(std::move(temp));
 			}
+			// Roland's JD-800 sound library: the patches of SL-JD80-nn play the waves of the SO-JD80-nn card
+			const std::string n = lower(f.name);
+			if (const size_t at = n.find("sl-jd80-"); at != std::string::npos && n.size() >= at + 10)
+				for (const auto& c : cards)
+					if (lower(c.file.name).find("so-jd80-" + n.substr(at + 8, 2)) != std::string::npos)
+						bk.card = c.file.name;
 			if (!bk.names.empty())
 				banks.push_back(std::move(bk));
 		}
@@ -458,7 +485,7 @@ struct Engine::Impl
 		bankPage = _bank / BankTiles;
 		std::lock_guard<std::mutex> g(mu);
 		patch = d;
-		if (b.kind == BankKind::Card)
+		if (!b.card.empty())
 		{
 			if (const Card* c = findCard(b.card))
 				(c->file.kind == jadeLib::ExpansionRom::Kind::PcmCard ? wantPcm : wantExp) = b.card;
@@ -534,7 +561,8 @@ struct Engine::Impl
 		static const Macro m[] = {
 			{"macro_cutoff", "TvfCutoff", 0}, {"macro_resonance", "TvfResonance", 0}, {"macro_tvf_env_depth", "TvfEnvDepth", 50},
 			{"macro_lfo_depth", "Lfo1DepthTvf", 50}, {"macro_attack", "TvaEnvTime1", 0}, {"macro_decay", "TvaEnvTime3", 0},
-			{"macro_sustain", "TvaEnvSustain", 0}, {"macro_release", "TvaEnvTime4", 0}};
+			{"macro_sustain", "TvaEnvSustain", 0}, {"macro_release", "TvaEnvTime4", 0}, {"macro_f_attack", "TvfEnvTime1", 0},
+			{"macro_f_decay", "TvfEnvTime3", 0}, {"macro_f_sustain", "TvfEnvSustain", 0}, {"macro_f_release", "TvfEnvTime4", 0}};
 		for (const auto& e : m)
 			if (!std::strcmp(e.key, _key))
 				return &e;

@@ -701,3 +701,7 @@ kb_bksp
 kb_shift
 kb_cancel
 kb_save
+macro_f_attack
+macro_f_decay
+macro_f_sustain
+macro_f_release

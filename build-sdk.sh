@@ -35,7 +35,10 @@ open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>
 PY
 # a beta for the device carries your ROMs (the update replaces the whole folder)
 if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
-  find "${JADE_ROMS:-$HOME/roms/jd990}" -maxdepth 1 -type f -exec cp {} "$FOLDER/jade-roms/roms/" \;
+  R="${JADE_ROMS:-$HOME/roms/jd990}"
+  find "$R" -maxdepth 1 -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/roms/" \;
+  [ -d "$R/expansions" ] && find "$R/expansions" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/roms/" \;
+  [ -d "$R/banks" ] && find "$R/banks" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/banks/" \;
 fi
 if [ -f tools/make_tui.py ]; then python3 tools/make_tui.py && cp -r skins/. "$FOLDER/Plugin Skins/"; fi
 python3 "$SDK/tools/validate.py" "$FOLDER" || true

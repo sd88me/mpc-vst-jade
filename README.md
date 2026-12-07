@@ -10,8 +10,8 @@ A native MPC OS VST2 instrument built on **Jade**, The Usual Suspects' emulator 
 ## Features
 
 * Internal, Preset A and Preset B banks, SR-JV80 expansion banks and your own SysEx files, browsed as tile lists
-* PLAY macros (filter and envelope across all four tones), draggable envelopes, a wave picker with names
-* The full patch: common, zones, structures, both effect groups, EQ, and every tone page
+* PLAY macros across all four tones, with draggable amp and filter envelopes; a wave picker with names
+* The full patch: common, zones, structures, both effect groups, EQ; TONE, LFO, CTRL and WAVES tabs, each with sub-tabs A-D
 * Favourites in the MPC's PRESET list with a naming keyboard, RANDOM, CC 20-31 and NRPN control
 * Edits are saved with the project
 

@@ -16,6 +16,12 @@ The LCD says what is missing ("No wave ROM A", "Need JD-990 OS 1.05").
 ## Optional
 
 * **SR-JV80 expansion boards** (also in `jade-roms/roms/`): the file name must contain `SR-JV` or `SRJV`. Each adds its
-  banks. One board is fitted at a time, so moving to another board's bank restarts the emulated unit (a short gap).
-* **PCM cards**: the file name must contain `pcm-card` or `so-pcm`.
+  banks. A name like `SR-JV80-04 Vintage Synth - CS ....bin` shows as "Vintage Synth".
+* **PCM cards** (SO-PCM1, SO-JD80): the file name must contain `pcm-card`, `so-pcm` or `so-jd80`.
 * **Your own patches**: JD-990 / JD-800 SysEx or MIDI files in `jade-roms/banks/`, one bank per file.
+* **Roland's JD-800 sound library**: name the patch files `sl-jd80-NN...` and their cards `SO-JD80-NN...`; picking such a
+  bank fits its card.
+
+One board and one card are fitted at a time, so moving to a bank that needs another restarts the emulated unit (a short gap).
+
+For `./build-sdk.sh beta`, keep your set in `~/roms/jd990/` (firmware and wave chips), `expansions/` and `banks/` under it.
