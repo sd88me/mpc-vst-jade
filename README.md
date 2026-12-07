@@ -59,7 +59,62 @@ loaded; you can also create it yourself. The names of the first four don't matte
 | Wave ROM C | 2 MB | `68aba5ad943a52b00dcb1d3491a3bc0b` |
 
 If something is missing, the display says what ("No wave ROM A", "Need JD-990 OS 1.05"). Optional boards, cards and
-patch files are described in [docs/ROMS.md](docs/ROMS.md).
+patch files are covered below.
+
+## Banks and patches
+
+### What you get
+| Banks | Where they come from |
+| --- | --- |
+| Internal, Preset A, Preset B | The firmware ROM. Nothing to add |
+| Expansion boards (SR-JV80) and PCM cards | Board and card ROMs in `jade-roms/roms/` |
+| Your own banks | Patch files in `jade-roms/banks/` |
+
+Banks are listed in that order.
+
+### Where the folders are
+Both are inside the plugin's own folder:
+
+    <drive>/VST2 Plugins/sd88me - VST - Jade/
+        jade-roms/
+            roms/     firmware, wave ROMs, expansion boards, PCM cards
+            banks/    patch files
+
+On a Live III's internal drive that is `/nvme/VST2 Plugins/sd88me - VST - Jade/`. If you installed with `install.sh` on an MPC OS
+older than 3.10.1, the plugin folder is in your `Synths` folder instead (the installer prints where). Jade makes
+`jade-roms/` the first time it is loaded.
+
+### Adding patch files
+1. Copy the files straight into `jade-roms/banks/`: on the drive from your computer, or over the network
+   (`scp "My Pads.syx" "root@<device-ip>:'/nvme/VST2 Plugins/sd88me - VST - Jade/jade-roms/banks/'"`, root access needed).
+2. Load Jade again (remove it from the track and add it back, or restart MPC). Files are read only when Jade starts.
+3. Open the **BANKS** tab. Each file is one bank, named after the file.
+
+* **Formats:** JD-990 or JD-800 SysEx, as `.syx` or as a MIDI file (`.mid`). JD-800 patches are converted as they load.
+  Upstream's importer also reads Roland's `.svz`, `.sdz` and JD-08 `.svd` backups; these have not been tried on the MPC.
+* Subfolders are not searched, and files over 4 MB are skipped.
+* Only patches are used: performances and rhythm sets are ignored. A file with no patches does not appear.
+* There is room for 64 banks in total, built-in and boards included. Banks are sorted by file name.
+* Unzip downloads first.
+
+### Adding expansion boards and PCM cards
+Copy the ROM files into `jade-roms/roms/`, then load Jade again. The file name tells Jade what each one is:
+
+* **SR-JV80 board:** the name contains `SR-JV` or `SRJV`. `SR-JV80-04 Vintage Synth.bin` shows as "Vintage Synth".
+  A board that also has JV-80 patches adds a second bank marked "(JV)".
+* **PCM card:** the name contains `so-pcm`, `so-jd80` or `pcm-card` (for example `SO-PCM1-05.bin`).
+* **Roland's JD-800 sound library:** put the card in `roms/` as `SO-JD80-01...` and its patch file in `banks/` as
+  `sl-jd80-01...` (same number). Picking that bank then fits the card by itself.
+
+The first start after adding boards takes longer, while their patch names are read.
+
+### Loading a patch
+* **BANKS** tab: tap a bank on the left, then a patch on the right. The keys under each list turn its pages.
+* The arrows beside the bank and patch names at the top of every page step one at a time.
+* **RANDOM** picks from every bank. A MIDI program change picks a patch in the current bank.
+* The MPC's **PRESET** list holds your favourites (**+FAV**), not the banks.
+
+The MPC project keeps the patch you picked, with your edits.
 
 ## Manual
 
