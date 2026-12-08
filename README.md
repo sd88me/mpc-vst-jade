@@ -17,6 +17,7 @@ More from SD88ME: [sd88me.github.io](https://sd88me.github.io/)
 
 * The JD-990's firmware, voices, filters and effects, from upstream Jade
 * Internal, Preset A and Preset B banks; SR-JV80 expansion boards, PCM cards and your own SysEx / MIDI files as more banks
+* Pop-up lists for destinations, sources, effect types, waveforms and routing order
 * Tile browser for banks and patches, RANDOM, 64 named favourites in the MPC's PRESET list
 * PLAY page macros that move all four tones together, with draggable amp and filter envelopes
 * The whole patch on the touchscreen: common, zones, structures, both effect groups, EQ, and per tone TVF, TVA, pitch,
@@ -33,7 +34,7 @@ More from SD88ME: [sd88me.github.io](https://sd88me.github.io/)
 | ![LFO](docs/screenshots/lfo.png) | ![CTRL](docs/screenshots/ctrl.png) |
 | ![WAVES](docs/screenshots/waves.png) | ![Naming keyboard](docs/screenshots/keyboard.png) |
 
-PLAY, BANKS and TONE are from an MPC Live III; the others are rendered from the skin with sample values.
+PLAY, BANKS, TONE and LFO are from an MPC Live III; the others are rendered from the skin with sample values.
 
 ## Install
 
@@ -146,6 +147,7 @@ The screen shows five tabs at a time; **>** shows the rest. Tap a tab again to s
 ### Controls
 * Drag a knob, or touch a section and use the Q-Links: the framed sections are the Q-Link groups. Double-tap a knob for the
   large view.
+* A blue box with a ▼ is a list: tap it, then tap a choice. **X** or a tap outside closes it.
 * Drag the dots on an envelope graph to change times and levels.
 * **PLAY macros** move that control on all four tones together and keep the differences between them.
 
