@@ -273,6 +273,20 @@ def wordmark(h):
     return out.resize((int(out.width * h / out.height), h), Image.LANCZOS)
 
 
+def sd88me(name, h=None):
+    """SD88ME brand art (skin/sd88me), at height h."""
+    im = Image.open(os.path.join(ROOT, "skin", "sd88me", name)).convert("RGBA")
+    return im if h is None else im.resize((int(im.width * h / im.height), h), Image.LANCZOS)
+
+
+def menu_box(img, x0, y0, x1, y1):
+    """The window of a pop-up list: LCD blue with a down mark at the right."""
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([x0, y0, x1, y1], 4, fill=(30, 78, 186), outline=(96, 150, 232), width=1)
+    cx, cy = x1 - 11, (y0 + y1) // 2
+    d.polygon([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)], fill=(232, 244, 255))
+
+
 def structure_strip(group, w):
     """The six tone routings of a pair, upstream's pictures, as a film strip."""
     frames = []

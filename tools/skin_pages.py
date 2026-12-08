@@ -15,8 +15,10 @@ import make_tui as tui
 
 SKINS = tui.OUT
 _made = set()
+PICKS = []   # the parameters with a pop-up list, in order: list k is open while ui_open = k + 1
 RX, RW = 1030, 232         # the right column
 KNOB = 74
+NUMBER = re.compile(r"^[-+]?[\d.]+ ?(K?HZ|%|S|MS|DB)?$")
 BH = 132                   # a knob block: title 18, name 18, knob 74, value 22
 
 
@@ -57,6 +59,7 @@ class Page:
         self.bg = art.panel(1280, 628, seed=seed)
         self.d = ImageDraw.Draw(self.bg)
         self.kids, self.groups, self.qlink_rows, self.choices = [], [], [], {}
+        self.popups = []
         self.sample, self.env_samples = {}, {}
 
     # ---- static art ----
@@ -70,6 +73,8 @@ class Page:
     def knob(self, key, x, y, w, name, sample=None, colour="green", size=KNOB):
         """A knob in a w-wide column, y = the top of its name. The value (the JD's own wording) sits under it."""
         lo, hi, opts, disp = spec(key)
+        if opts and sum(not NUMBER.match(v) for v in opts) * 2 > len(opts):   # names, not a scale of numbers or Hz
+            return self.picker(key, x, y, w, name, opts, sample, size)
         size = 62 if size <= 66 else 74 if size <= 80 else 92   # three sizes: every size is six 128-frame strips
         bip = bipolar(key)
         if sample is None:
@@ -89,6 +94,67 @@ class Page:
                                    case="Original", h=18.0))
         if opts:
             self.choices[key] = opts
+
+    def picker(self, key, x, y, w, name, opts, sample, size):
+        """A pop-up list in a knob's column: the choice in a window, one tap opens the drawn list of all of them. (The MPC's
+        own menu does not work for these.)"""
+        k = int(round((0.5 if sample is None else sample) * (len(opts) - 1)))
+        self.sample[key] = sample
+        self.sample[key + "$"] = opts[k]
+        self.choices[key] = opts
+        self.legend(x + w // 2, y, name, 15, anchor="ma")
+        bw, bh = w - 8, 46
+        bx, by = x + 4, y + 17 + max(0, (size - bh) // 2)
+        art.menu_box(self.bg, bx, by, bx + bw, by + bh)
+        self.kids.append(tui.label("Value", "%d %d %d %d" % (bx + 4, by, bw - 20, bh), remap=tui.P(key),
+                                   just="horizontallyCentred verticallyCentred", colour=tui.LCD_INK, style="Medium",
+                                   case="Original", h=18.0))
+        if key not in PICKS:
+            PICKS.append(key)
+        n, states = PICKS.index(key) + 1, int(spec("ui_open")[1]) + 1
+        assert n < states, "more pop-up lists than ui_open has states"
+        self.open_button(n, states, asset("hit_off_%dx%d.png" % (bw, bh), lambda: Image.new("RGBA", (bw, bh), (0, 0, 0, 3))),
+                         asset("hit_on_%dx%d.png" % (bw, bh), lambda: Image.new("RGBA", (bw, bh), (0, 0, 0, 70))),
+                         (bx, by, bw, bh))
+        self.pick_list(key, opts, name, n, states)
+
+    def open_button(self, n, states, off, on, box, ind=None, to=None):
+        """A button that puts ui_open to state n."""
+        e = tui.button("list %d" % n, "ui_open", on, off, "%d %d %d %d" % box, button_id=n, group=states, focus="No")
+        (self.kids if to is None else to).append(e if ind is None else
+            tui.entry("list close", "Button", e["componentData"]["data"], "%d %d %d %d" % box, remap=tui.P("ui_open"), ind=ind))
+
+    def pick_list(self, key, opts, title, n, states):
+        """The list itself, over the page while ui_open = n: a key per choice, X, and a dimmed rest of the page that closes it."""
+        ind = ["IndexedEnabling/%d/%d/Parameter %d" % (n, states, tui.KEYS.index("ui_open"))]
+        count = len(opts)
+        cols = 1 if count <= 8 else 2 if count <= 16 else 3
+        rows = (count + cols - 1) // cols
+        cw, ch, gap, head = 240, 50 if rows <= 8 else 44, 8, 52
+        pw, ph = cols * cw + (cols + 1) * gap + 8, head + rows * (ch + gap) + 10
+        px, py = (1280 - pw) // 2, max(2, (628 - ph) // 2)
+        out = self.popups
+        shade = asset("list_shade.png", lambda: Image.new("RGBA", (1280, 628), (0, 0, 0, 150)))
+        self.open_button(0, states, shade, shade, (0, 0, 1280, 628), ind=ind, to=out)
+
+        def panel():
+            im = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.rounded_rectangle([0, 0, pw - 1, ph - 1], 8, fill=(18, 18, 20), outline=(96, 150, 232), width=2)
+            d.text((18, head // 2 + 1), title, font=art.font(22, 650), fill=art.BLUE, anchor="lm")
+            return im
+        slug = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")
+        out.append(tui.entry("list panel", "Image", {"version": 2, "imageType": "Regular", "colour": "0",
+                                                     "image": asset("list_%dx%d_%s.png" % (pw, ph, slug), panel)},
+                             "%d %d %d %d" % (px, py, pw, ph), ind=ind))
+        for i, o in enumerate(opts):
+            c, r = divmod(i, rows)                       # down the columns
+            box = "%d %d %d %d" % (px + 4 + gap + c * (cw + gap), py + head + r * (ch + gap), cw, ch)
+            data = {"version": 2, "onImage": key_img(cw, ch, True, o, False, 22), "offImage": key_img(cw, ch, False, o, False, 22),
+                    "buttonId": i, "numButtonsInGroup": count, "handleName": "Data", "gestureBehaviour": "Instant"}
+            out.append(tui.entry("%s %d" % (key, i), "Button", data, box, remap=tui.P(key), ind=ind))
+        self.open_button(0, states, key_img(56, 36, False, "X", False, 20), key_img(56, 36, True, "X", False, 20),
+                         (px + pw - 66, py + 8, 56, 36), ind=ind, to=out)
 
     def block(self, x0, y0, x1, title, controls, colour="green", q=True, h=BH, size=KNOB):
         """A printed section with its knobs side by side: [(key, name[, sample])]. Up to four make a Q-Link group."""
@@ -204,10 +270,24 @@ class Page:
         kbkey("kb_save", "SAVE", 1216 - 260, y, 260)
         return out
 
+    def maker(self, size=36, gap=10, right=1260, bottom=620):
+        """Jade's sigil and the SD88ME mark in the bottom right corner, on the pages that have nothing there."""
+        x0, y0 = right - 2 * size - gap, bottom - size
+        for k in self.kids:
+            x, y, w, h = (int(float(v)) for v in k["bounds"]["bounds"].split())
+            if x < right and x + w > x0 and y < bottom and y + h > y0:
+                return
+        if self.bg.crop((x0 - 6, y0 - 4, right, bottom)).convert("L").getextrema()[1] > 40:   # printed art (the panel is darker)
+            return
+        for i, name in enumerate(("jade-cream-128.png", "mark-cream-48.png")):
+            im = art.sd88me(name, size)
+            self.bg.paste(im, (x0 + i * (size + gap), y0), im)
+
     def tab(self):
+        self.maker()
         self.bgname = "bg_%s.png" % re.sub(r"[^a-z0-9]+", "_", self.name.lower()).strip("_")
         self.bg.save(os.path.join(SKINS, self.bgname))
-        kids = [tui.entry("bg", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": self.bgname}, "0 0 1280 628")] + self.kids + self.keyboard()
+        kids = [tui.entry("bg", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": self.bgname}, "0 0 1280 628")] + self.kids + self.popups + self.keyboard()
         return {"version": 1, "tabName": self.key_name, "fnKeyIndex": self.fn, "fnKeySubIndex": self.sub,
                 "componentDefinition": tui.component(kids, background=tui.bg("ff111112")), "qlinkBoundsData": self.groups}
 

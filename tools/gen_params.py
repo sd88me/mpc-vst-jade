@@ -112,7 +112,7 @@ for t in range(4):
 # envelope anchors, front-end functions, wave pickers, the +FAV naming keyboard (as the JV-880)
 add("env_anchor_zero", "ENV 0", 0, 100, 0, anchor=True)
 add("env_anchor_mid", "ENV MID", 0, 100, 50, anchor=True)
-add("ui_open", "POPUP", 0, 32, 0, ui=True)
+add("ui_open", "POPUP", 0, 96, 0, ui=True)
 momentary("patch_random", "RANDOM", local=True)
 momentary("fav_save", "+FAV", local=True)
 momentary("fav_delete", "-FAV", local=True)

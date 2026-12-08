@@ -35,7 +35,7 @@ name, slug, uid, folder = sys.argv[1:]
 m = json.load(open("plugin.json"))
 m.update(name=name, uid=uid, file32="VST/%s-arm32.so" % slug, file64="VST/%s-arm64.so" % slug)
 json.dump(m, open(folder + "/plugin.json", "w"), indent=2)
-open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<plugincontent version="1.0">\n    <version>%s.0</version>\n    <uiversion>%s.0</uiversion>\n</plugincontent>\n' % (m["version"], m["version"]))
+open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<plugincontent version="1.0">\n    <version>%s.0</version>\n    <uiversion>0.1.0.0</uiversion>\n</plugincontent>\n' % m["version"])
 PY
 # a beta for the device carries your ROMs (the update replaces the whole folder)
 if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
@@ -46,5 +46,6 @@ if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
   [ -d "$R/banks" ] && find "$R/banks" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/banks/" \;
 fi
 if [ -f tools/make_tui.py ]; then python3 tools/make_tui.py && cp -r skins/. "$FOLDER/Plugin Skins/"; fi
-python3 "$SDK/tools/validate.py" "$FOLDER" || true
+python3 "$SDK/tools/validate.py" "$FOLDER" > build/validate.log || { grep -E "^ERROR|error" build/validate.log; exit 1; }
+tail -1 build/validate.log
 echo "built: $FOLDER"

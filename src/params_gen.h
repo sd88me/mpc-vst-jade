@@ -597,7 +597,7 @@ static const PSpec g_pspecs[] = {
     {"ToneDWave", "D WAVE", 0.0f, 255.0f, 0.0f, 1024, nullptr, 0, -1, 0.0f, 1, nullptr},
     {"env_anchor_zero", "ENV 0", 0.0f, 100.0f, 0.0f, 2576, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"env_anchor_mid", "ENV MID", 0.0f, 100.0f, 50.0f, 2576, nullptr, 0, -1, 0.0f, 0, nullptr},
-    {"ui_open", "POPUP", 0.0f, 32.0f, 0.0f, 528, nullptr, 0, -1, 0.0f, 0, nullptr},
+    {"ui_open", "POPUP", 0.0f, 96.0f, 0.0f, 528, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"patch_random", "RANDOM", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"fav_save", "+FAV", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},
     {"fav_delete", "-FAV", 0.0f, 1.0f, 0.0f, 4609, nullptr, 0, -1, 0.0f, 0, nullptr},

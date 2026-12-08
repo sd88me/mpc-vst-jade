@@ -144,6 +144,8 @@ int main()
     const int lvl = idx("PatchLevel");
     set(a, "PatchLevel", 73); settle(a, 200);
     CHECK(engi(a, "PatchLevel") == 73 && std::lround(plainOf(a, lvl)) == 73, "PatchLevel 73");
+    set(a, "ui_open", 3); set(a, "PatchReverbType", 4); settle(a, 200);
+    CHECK(plainOf(a, idx("ui_open")) < 0.5f, "a pick from a pop-up list closes it");
     a->setParameter(a, lvl, norm(lvl, 73) + 0.002f); settle(a, 200);
     CHECK(engi(a, "PatchLevel") == 74, "a small turn moves one step (%d)", engi(a, "PatchLevel"));
     set(a, "PatchReverbType", 5); settle(a, 200);
