@@ -3,7 +3,7 @@
 ## State (2026-12-08): 0.1.0
 * Both CPUs build with SDK 1.1 (`release/release.sh`); catalog check, install smoke test and offline host test pass.
 * **Live III (MPC 3.11.0):** a beta ("Jade Beta") ran inside MPC: skin, notes, RANDOM, banks, board refits, 13 % idle / 18 % with
-  six notes of one A76 core. The release arm64 binary has only run in a plain test host there (sound, ten patch changes).
+  six notes of one A76 core. The released 0.1.0 is installed there as "Jade" and loads in MPC (PLAY page checked; "Jade Beta" is still installed too).
   So there is **no `tested.json` yet**: add one after the released build is loaded in MPC.
 * **32-bit: untested on hardware.** It makes sound under emulation. The effect DSPs are interpreted there.
 * Level (test host on the device, velocity 100, medians; one note / four-note chord peak, dBFS): Jade -19 / -12,
@@ -13,7 +13,7 @@
   favourites.
 
 ## Next
-1. Load the release build on the Live III, listening test, add `tested.json`
+1. Listening test of the release build on the Live III, then add `tested.json`
    (`[{ "id": "jade", "version": "0.1.0", "device": "MPC Live III (Gen2)", "firmware": "...", "date": "..." }]`).
 2. Force: measure the 32-bit build.
 
