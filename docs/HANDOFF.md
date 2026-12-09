@@ -1,9 +1,10 @@
 # Handoff
 
-## State (2026-12-08): 0.1.1 released (pop-up lists, sigil and mark)
-* Both CPUs build with SDK 1.1 (`release/release.sh`); catalog check, install smoke test and offline host test pass.
+## State (2026-12-10): 0.1.2 is Gen2 only (0.1.1: pop-up lists, sigil and mark)
+* arm64 builds with SDK 1.1 (`release/release.sh`); catalog check, install smoke test and offline host test pass.
 * **Live III (MPC 3.11.0):** 0.1.1 installed as "Jade" and checked by the user (`tested.json`). "Jade Beta" removed.
-* **32-bit: untested on hardware.** It makes sound under emulation. The effect DSPs are interpreted there.
+* **32-bit dropped (0.1.2).** Tried on a Force 2026-12-09: jade-emu thread ~85 % of a core flat out, MPC's CPU meter 400-490 % (19 % with
+  Clementine-XT), because render() waits for the emulator; no underrun line is logged when it never catches up. Not usable.
 * Level (test host on the device, velocity 100, medians; one note / four-note chord peak, dBFS): Jade -19 / -12,
   JV-880 -20 / -14, Osirus -16 / -10. Jade's scale is upstream's (1/131072), so no make-up gain.
 * Not checked on a device: clicks on patch changes by ear (render() waits for a late emulator, so the underrun count would not
@@ -11,7 +12,7 @@
   favourites.
 
 ## Next
-1. Force: measure the 32-bit build.
+1. Nothing open. 0.1.2 is not yet on the Live III (it is packaging only; tested.json still says 0.1.1).
 
 ## Notes
 * `version.xml` `<uiversion>` is always 0.1.0.0, whatever the plugin's version. A higher one makes MPC refuse to load it.

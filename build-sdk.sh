@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build Jade into build/sdk/"sd88me - VST - Jade"/ for both CPUs (arm64: MPC Gen2; armv7: Gen1 and Force), with gcc in Docker.
+# Build Jade into build/sdk/"sd88me - VST - Jade"/ for arm64 (MPC Gen2 only), with gcc in Docker.
+# There is no 32-bit build: the 32-bit emulation could not keep up on a Force (see docs/HANDOFF.md).
 #   ./build-sdk.sh          the plugin folder (plugin.json, version.xml, Plugin Skins, VST/)
 #   ./build-sdk.sh beta     "Jade Beta" (uid JadB) with your ROMs inside, for a device test. Never a release.
 #   ./build-sdk.sh test     tests/run.sh (ASan/UBSan, your firmware)
@@ -17,7 +18,7 @@ if [ "${1:-}" = beta ]; then NAME="Jade Beta"; UIDS=JadB; SLUG=jadebeta; V="-bet
 FOLDER="build/sdk/sd88me - VST - $NAME"
 IMAGE=jade-builder
 docker image inspect $IMAGE >/dev/null 2>&1 || docker build -q -t $IMAGE -f scripts/Dockerfile scripts
-for a in "a64 aarch64 aarch64-linux-gnu" "a32 arm arm-linux-gnueabihf"; do
+for a in "a64 aarch64 aarch64-linux-gnu"; do
   set -- $a
   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/b -v "$SDK":/sdk:ro -w /b $IMAGE bash -euc "
     cmake -S . -B build/$1$V -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/$2-toolchain.cmake -DMPC_SDK=/sdk -DJADE_NAME='$NAME' -DJADE_UID=$UIDS >/dev/null
@@ -27,13 +28,13 @@ done
 
 rm -rf "$FOLDER"; mkdir -p "$FOLDER/VST" "$FOLDER/Plugin Skins"
 cp "build/a64$V/jade.so" "$FOLDER/VST/$SLUG-arm64.so"
-cp "build/a32$V/jade.so" "$FOLDER/VST/$SLUG-arm32.so"
 cp LICENSE.md THIRD_PARTY.md "$FOLDER/"
 python3 - "$NAME" "$SLUG" "$UIDS" "$FOLDER" <<'PY'
 import json, sys
 name, slug, uid, folder = sys.argv[1:]
 m = json.load(open("plugin.json"))
-m.update(name=name, uid=uid, file32="VST/%s-arm32.so" % slug, file64="VST/%s-arm64.so" % slug)
+m.pop("file32", None)   # Gen2 only: no 32-bit binary
+m.update(name=name, uid=uid, file64="VST/%s-arm64.so" % slug)
 json.dump(m, open(folder + "/plugin.json", "w"), indent=2)
 open(folder + "/version.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<plugincontent version="1.0">\n    <version>%s.0</version>\n    <uiversion>0.1.0.0</uiversion>\n</plugincontent>\n' % m["version"])
 PY
@@ -46,6 +47,9 @@ if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
   [ -d "$R/banks" ] && find "$R/banks" -type f ! -name '*:*' -exec cp {} "$FOLDER/jade-roms/banks/" \;
 fi
 if [ -f tools/make_tui.py ]; then python3 tools/make_tui.py && cp -r skins/. "$FOLDER/Plugin Skins/"; fi
-python3 "$SDK/tools/validate.py" "$FOLDER" > build/validate.log || { grep -E "^ERROR|error" build/validate.log; exit 1; }
+# Gen2 only: SDK 1.1's validator insists on a file32 entry, the one error that is expected here. Any other error fails the build.
+python3 "$SDK/tools/validate.py" "$FOLDER" > build/validate.log || true
+if grep -E "^ERROR" build/validate.log | grep -v "missing required keys: file32$" | grep -q .; then
+  grep -E "^ERROR" build/validate.log; exit 1; fi
 tail -1 build/validate.log
 echo "built: $FOLDER"

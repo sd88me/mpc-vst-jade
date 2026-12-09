@@ -6,10 +6,8 @@ none are included.
 
 More from SD88ME: [sd88me.github.io](https://sd88me.github.io/)
 
-| Build | Devices | Status |
-| --- | --- | --- |
-| 64-bit (aarch64) | MPC Live III and other Gen2 | Tested on an MPC Live III, MPC OS 3.11.0 |
-| 32-bit (armv7) | Gen1 MPCs and Force, MPC OS 3.x | Runs on an Akai Force with no audio dropouts in short tests, but with little headroom: **use one instance, see [Using Jade on Gen1](#using-jade-on-gen1)** |
+**Gen2 only** (aarch64): MPC Live III and the other Gen2 MPCs, MPC OS 3.x. Tested on an MPC Live III, MPC OS 3.11.0.
+There is no build for Gen1 MPCs or the Force: see [Gen1 and Force](#gen1-and-force).
 
 ![PLAY](docs/screenshots/play.png)
 
@@ -38,8 +36,7 @@ PLAY, BANKS, TONE and LFO are from an MPC Live III; the others are rendered from
 
 ## Install
 
-Download the zip for your CPU from [Releases](https://github.com/sd88me/mpc-vst-jade/releases):
-`...-mpc-aarch64.zip` for Gen2, `...-mpc-armv7.zip` for Gen1 and Force.
+Download `...-mpc-aarch64.zip` from [Releases](https://github.com/sd88me/mpc-vst-jade/releases).
 
 * **With the installer (root access needed):** unzip it on the device and run `sh install.sh`. It stops MPC, installs and
   starts it again, and keeps your ROMs and favourites when you update. `INSTALL.md` in the zip has the details.
@@ -172,24 +169,14 @@ counting from 0), CC 6 (and CC 38 for 14 bits) the value.
   unit, with a short silence.
 * On a Live III one instance uses about 13 % of one fast core idle and 18 % with six notes. Each further instance adds the
   same.
-* The 32-bit build is heavy: see [Using Jade on Gen1](#using-jade-on-gen1). Reports from other Gen1 devices are welcome.
+* Gen2 only. See [Gen1 and Force](#gen1-and-force).
 
-## Using Jade on Gen1
-Gen1 MPCs and the Force are 32-bit, and upstream has no 32-bit code generator, so the effects run on an interpreter. Jade
-then needs most of one CPU core all the time, whether or not notes are playing.
-
-On an Akai Force (4 cores at 1.8 GHz) the emulator thread used about 85 % of one core, with no audio underruns in short tests
-with 16-note chords and patch changes. That leaves little headroom, so:
-
-* **Use one instance of Jade per project.** A second one will not fit. Each instance adds the same load.
-* **Keep the rest of the project light** while Jade plays: fewer heavy plugins and effects, and no other emulator synths.
-* **Expect extra load when you change patches,** and a short silence when a bank needs another expansion board or PCM card.
-* **If you hear crackle or drop-outs,** freeze or bounce the track to audio (record it to a new track), or turn off other
-  plugins. Jade logs `Jade: audio underruns N` to the system log when it falls behind.
-* **Fewer simultaneous notes do not help.** The cost is the emulated hardware itself, not the polyphony.
-
-Other Gen1 models (MPC X, Live, One, Key) have not been measured. The Live III (Gen2) uses a 64-bit build with a code
-generator and needs far less (see above).
+## Gen1 and Force
+Gen1 MPCs and the Force run 32-bit ARM code, and upstream's DSP56300 code generator has no 32-bit backend, so the emulated
+effect DSPs would run on an interpreter. A 32-bit build was made and tried on an Akai Force (4 cores at 1.8 GHz): the emulator
+thread needed about 85 % of one core all the time, and MPC's own CPU meter showed 400 to 490 % (19 % with another synth on the
+same track), because the audio callback waits for the emulator. It cannot keep up in real time, so Jade is not released for
+those devices. The 32-bit toolchain is still in the source (`cmake/arm-toolchain.cmake`) if upstream ever gains a 32-bit backend.
 
 ## Building
 
