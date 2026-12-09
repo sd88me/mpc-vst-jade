@@ -9,7 +9,7 @@ More from SD88ME: [sd88me.github.io](https://sd88me.github.io/)
 | Build | Devices | Status |
 | --- | --- | --- |
 | 64-bit (aarch64) | MPC Live III and other Gen2 | Tested on an MPC Live III, MPC OS 3.11.0 |
-| 32-bit (armv7) | Gen1 MPCs and Force, MPC OS 3.x | **Untested on hardware, and may be too slow** (see [Limitations](#limitations)) |
+| 32-bit (armv7) | Gen1 MPCs and Force, MPC OS 3.x | Runs on an Akai Force with no audio dropouts in short tests, but with little headroom: **use one instance, see [Using Jade on Gen1](#using-jade-on-gen1)** |
 
 ![PLAY](docs/screenshots/play.png)
 
@@ -172,8 +172,24 @@ counting from 0), CC 6 (and CC 38 for 14 bits) the value.
   unit, with a short silence.
 * On a Live III one instance uses about 13 % of one fast core idle and 18 % with six notes. Each further instance adds the
   same.
-* The 32-bit build has never run on a Gen1 device or Force. The effects run on an interpreter there (upstream has no 32-bit
-  code generator), so it may drop out. Reports are welcome.
+* The 32-bit build is heavy: see [Using Jade on Gen1](#using-jade-on-gen1). Reports from other Gen1 devices are welcome.
+
+## Using Jade on Gen1
+Gen1 MPCs and the Force are 32-bit, and upstream has no 32-bit code generator, so the effects run on an interpreter. Jade
+then needs most of one CPU core all the time, whether or not notes are playing.
+
+On an Akai Force (4 cores at 1.8 GHz) the emulator thread used about 85 % of one core, with no audio underruns in short tests
+with 16-note chords and patch changes. That leaves little headroom, so:
+
+* **Use one instance of Jade per project.** A second one will not fit. Each instance adds the same load.
+* **Keep the rest of the project light** while Jade plays: fewer heavy plugins and effects, and no other emulator synths.
+* **Expect extra load when you change patches,** and a short silence when a bank needs another expansion board or PCM card.
+* **If you hear crackle or drop-outs,** freeze or bounce the track to audio (record it to a new track), or turn off other
+  plugins. Jade logs `Jade: audio underruns N` to the system log when it falls behind.
+* **Fewer simultaneous notes do not help.** The cost is the emulated hardware itself, not the polyphony.
+
+Other Gen1 models (MPC X, Live, One, Key) have not been measured. The Live III (Gen2) uses a 64-bit build with a code
+generator and needs far less (see above).
 
 ## Building
 
