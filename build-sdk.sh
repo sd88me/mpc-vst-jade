@@ -48,6 +48,8 @@ if [ "$SLUG" = jadebeta ] && [ -d "${JADE_ROMS:-$HOME/roms/jd990}" ]; then
 fi
 if [ -f tools/make_tui.py ]; then python3 tools/make_tui.py && cp -r skins/. "$FOLDER/Plugin Skins/"; fi
 # Gen2 only: SDK 1.1's validator insists on a file32 entry, the one error that is expected here. Any other error fails the build.
+# Sounds mode tile + Track Edit icon (MPC Plugin SDK 1.2, docs/plugin-images.md): browser_images/ -> Plugin Skins/browser_images/
+if [ -d browser_images ]; then mkdir -p "$FOLDER/Plugin Skins/browser_images"; cp browser_images/*.png "$FOLDER/Plugin Skins/browser_images/"; fi
 python3 "$SDK/tools/validate.py" "$FOLDER" > build/validate.log || true
 if grep -E "^ERROR" build/validate.log | grep -v "missing required keys: file32$" | grep -q .; then
   grep -E "^ERROR" build/validate.log; exit 1; fi
