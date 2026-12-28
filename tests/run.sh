@@ -12,7 +12,7 @@ S="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-sanitize=sh
 cmake -S . -B $T -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS="$S -DJADE_TEST" -DCMAKE_C_FLAGS="$S" \
   -DCMAKE_EXE_LINKER_FLAGS="$S" >/dev/null
 cmake --build $T --target jade_engine >/dev/null
-g++ -std=c++20 -O1 -g $S -DJADE_TEST -pthread -I"$SDK/framework" -Isrc -c src/JadePlugin.cpp -o $T/front.o
+g++ -std=c++20 -O1 -g $S -DJADE_TEST -pthread -I"$SDK/framework" -Isrc -Isrc/gearmulator/3rdparty -c src/JadePlugin.cpp -o $T/front.o
 g++ -std=c++20 -O1 -g $S -pthread -I"$SDK/framework" -Isrc -c tests/host_test.cpp -o $T/host_test.o
 libs="$(cd $T && find . -name '*.a' | sed "s|^\.|$T|" | tr '\n' ' ')"
 g++ $S -o $T/jadetest $T/host_test.o $T/front.o -Wl,--start-group $libs -Wl,--end-group -lpthread -ldl -lrt -lm
