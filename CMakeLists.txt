@@ -73,7 +73,7 @@ if(MPC_SDK)
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/plugin.json)
 	target_compile_definitions(jade_plugin PRIVATE "JADE_NAME=\"${JADE_NAME}\"" "JADE_UID=\"${JADE_UID}\"" "JADE_VERSION=${JADE_VERSION}")
 	target_compile_options(jade_plugin PRIVATE -Wall -Wextra)
-	target_link_libraries(jade_plugin PRIVATE jade_engine)
+	target_link_libraries(jade_plugin PRIVATE jade_engine resample)
 	target_link_options(jade_plugin PRIVATE -Wl,--version-script=${MPC_SDK}/tools/exports.map -Wl,--exclude-libs,ALL
 		-Wl,--no-undefined -static-libstdc++ -static-libgcc)
 endif()

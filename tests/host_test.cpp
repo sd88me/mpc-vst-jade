@@ -6,6 +6,7 @@
 #include "mpc_vst2_abi.h"
 #include "params_gen.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -93,6 +94,57 @@ static std::vector<uint8_t> chunk(AEffect* e)
     return n > 0 && p ? std::vector<uint8_t>((uint8_t*)p, (uint8_t*)p + n) : std::vector<uint8_t>();
 }
 static void load(AEffect* e, std::vector<uint8_t> c) { e->dispatcher(e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0); }
+
+// The pitch of a held note at a host rate: its spectrum on a 10-cent grid, 100 Hz to about 3.2 kHz.
+static std::vector<double> noteSpectrum(AEffect* e, float rate)
+{
+    e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
+    e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, rate);
+    e->dispatcher(e, effSetBlockSize, 0, 128, nullptr, 0);
+    e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+    run(e, 200);
+    std::vector<float> x;
+    float L[128], R[128], *out[2] = {L, R};
+    VstMidiEvent on; std::memset(&on, 0, sizeof on);
+    on.type = kVstMidiType; on.byteSize = sizeof on;
+    on.midiData[0] = (char)0x90; on.midiData[1] = 69; on.midiData[2] = 100;
+    VstEvents ev; std::memset(&ev, 0, sizeof ev); ev.numEvents = 1; ev.events[0] = reinterpret_cast<VstEvent*>(&on);
+    e->dispatcher(e, effProcessEvents, 0, 0, &ev, 0);
+    while (x.size() < (size_t)(rate * 0.6))
+    {
+        e->processReplacing(e, nullptr, out, 128);
+        x.insert(x.end(), L, L + 128);
+        std::this_thread::sleep_for(std::chrono::microseconds((int)(128e6 / rate)));
+    }
+    run(e, 400, {{0x80, 69, 0}});
+    const size_t from = (size_t)(rate * 0.1), n = (size_t)(rate * 0.4);
+    std::vector<double> s;
+    for (int k = 0; k < 600; k++)
+    {
+        const double w = 2 * M_PI * 100.0 * std::pow(2.0, k / 120.0) / rate;
+        double re = 0, im = 0;
+        for (size_t i = 0; i < n; i++)
+        {
+            const double v = x[from + i] * (0.5 - 0.5 * std::cos(2 * M_PI * i / n));
+            re += v * std::cos(w * i); im += v * std::sin(w * i);
+        }
+        s.push_back(std::sqrt(re * re + im * im) / n);
+    }
+    return s;
+}
+// How far b sits above a, in cents (the shift that lines the two spectra up best, within 3 semitones).
+static int centsAbove(const std::vector<double>& a, const std::vector<double>& b)
+{
+    int best = 0; double bestScore = -1;
+    for (int d = -30; d <= 30; d++)
+    {
+        double ab = 0, aa = 0, bb = 0;
+        for (int k = 30; k < 570; k++) { ab += a[k] * b[k + d]; aa += a[k] * a[k]; bb += b[k + d] * b[k + d]; }
+        const double score = aa > 0 && bb > 0 ? ab / std::sqrt(aa * bb) : 0;
+        if (score > bestScore) { bestScore = score; best = d; }
+    }
+    return best * 10;
+}
 
 int main()
 {
@@ -297,6 +349,19 @@ int main()
         CHECK(card, "a patch of the disk uses its PCM card");
     }
     CHECK(engi(a, "underruns") < 50, "underruns %d", engi(a, "underruns"));
+
+    std::printf("== another host rate (#1)\n");
+    jade_dbg_engine_set(a, "preset", "0"); settle(a, 200);
+    const std::vector<double> at441 = noteSpectrum(a, 44100.f);
+    const double level441 = *std::max_element(at441.begin(), at441.end());
+    if (level441 < 1e-5) std::printf("  -- no sound (no wave ROMs): pitch not checked\n");
+    else
+    {
+        const int cents = centsAbove(at441, noteSpectrum(a, 48000.f));
+        CHECK(std::abs(cents) <= 20, "\"%s\" at 48 kHz is %+d cents from 44.1 kHz", eng(a, "patch_name").c_str(), cents);
+        const int back = centsAbove(at441, noteSpectrum(a, 44100.f));
+        CHECK(std::abs(back) <= 20, "back at 44.1 kHz: %+d cents", back);
+    }
     close(a);
     std::printf(g_fail ? "%d failed\n" : "OK\n", g_fail);
     return g_fail ? 1 : 0;

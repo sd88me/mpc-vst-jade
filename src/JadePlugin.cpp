@@ -2,7 +2,8 @@
 // The front end is the JV-880 port's: the same parameter behaviour, learned on hardware.
 //
 // Signal flow: host MIDI -> CC 20-31 / NRPN parameter control or the engine -> the engine's emulator thread fills a ring at
-// 44.1 kHz -> the host's block. The audio thread takes no lock for MIDI or audio.
+// 44.1 kHz -> the host's block. The audio thread takes no lock for MIDI or audio. When the host prepares the plugin at another
+// rate (an export or a project preview can), the audio goes through RateBridge to that rate first (#1).
 //
 // Parameters (tools/gen_params.py -> params_gen.h, order frozen in params.lock):
 //   * value params (kPolled): a host change goes to the engine. The engine changes many by itself (a patch load rewrites them
@@ -24,6 +25,7 @@
 
 #include "dsp/jade_engine.h"
 #include "params_gen.h"
+#include "rate_bridge.h"
 
 #include <pthread.h>
 #include <fstream>
@@ -172,7 +174,15 @@ public:
         delete[] stepMag_;
     }
 
-    void prepare(double, int maxBlockSize) override { setHostBlock(maxBlockSize, true); }
+    void prepare(double sampleRate, int maxBlockSize) override
+    {
+        {
+            std::lock_guard<std::mutex> g(bridgeMu_);
+            bridged_.store(bridge_.configure(sampleRate));
+        }
+        hostBlock_.store(0);   // the engine's read-ahead depends on the rate too: always send it again
+        setHostBlock(maxBlockSize, true);
+    }
 
     // The engine keeps one host block (plus a margin) of audio ready. The size prepare() announces is taken as it is, so a
     // smaller buffer chosen later brings the cushion (latency) back down; process() only ever raises it.
@@ -181,7 +191,7 @@ public:
         if (announced ? frames == hostBlock_.load() : frames <= hostBlock_.load()) return;
         hostBlock_.store(frames);
         char b[16];
-        std::snprintf(b, sizeof b, "%d", frames);
+        std::snprintf(b, sizeof b, "%d", bridge_.engineFrames(frames));   // engine (44.1 kHz) frames per host block
         engine_->set("host_block", b);   // stores one number: no lock
     }
 
@@ -200,10 +210,22 @@ public:
             const mpc::MidiEvent& e = ctx.midi[k];
             if (e.size < 1 || midiControl(e)) continue;
             if ((e.data[0] & 0xF0) == 0xC0) { program_.store(e.data[1] & 127); continue; }   // the worker loads it
-            engine_->midi(e.data, e.size > 3 ? 3 : e.size, e.sampleOffset);
+            engine_->midi(e.data, e.size > 3 ? 3 : e.size, (int)(e.sampleOffset / bridge_.factor()));
         }
         float* L = ctx.outputs[0];
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
+        if (bridged_.load())   // the host is not at 44.1 kHz
+        {
+            std::unique_lock<std::mutex> g(bridgeMu_, std::try_to_lock);
+            if (g.owns_lock() && bridge_.active())
+                bridge_.pull(L, R, ctx.numFrames, [this](float* l, float* r) { engine_->render(l, r, RateBridge::kEngineBlock); });
+            else   // prepare() is changing the converter
+            {
+                std::fill(L, L + ctx.numFrames, 0.0f);
+                if (R) std::fill(R, R + ctx.numFrames, 0.0f);
+            }
+            return;
+        }
         if (R) { engine_->render(L, R, ctx.numFrames); return; }
         float tmp[128];
         for (int i = 0; i < ctx.numFrames; i += 128)
@@ -939,6 +961,9 @@ private:
     std::atomic<long long> ignoreProgUntil_{0};
     int lastProgram_ = 0;   // worker thread
     std::string lastState_;
+    RateBridge bridge_;                  // 44.1 kHz -> the host's rate when the host prepares another rate
+    std::mutex bridgeMu_;                // prepare() against process()
+    std::atomic<bool> bridged_{false};   // bridge_.active(), readable without the lock
     std::atomic<int> hostBlock_{0};   // the largest host block seen (frames), as told to the engine
     int nrpn_ = -1, nrpnMsb_ = 0;
     uint32_t patchSig_ = 0;
