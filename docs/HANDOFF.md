@@ -1,5 +1,13 @@
 # Handoff
 
+## 2026-12-30: freeze on a second Jade (#3), fixed in 0.1.5
+* Cause (Live III, MPC 3.11): the plugin told the host about all its values at once; MPC copies each to 16 listeners on a
+  10,240-slot queue and deadlocks when it is full. The queue held 10,235 Jade parameter notices. Same as JV-880 2.0.6.
+* Fix: the JV-880 2.0.6 `HostBudget`. Offline: `tests/flood.sh` 36,080 messages before, 8,960 after; `tests/run.sh` OK.
+  A patch change now takes up to 3 s to reach every host value.
+* Live III with the fixed build: second Jade added (0.1.4 froze there), patch change, save and load of a two-Jade project: OK.
+* Not tested: three or more Jades, Jade beside other large plugins, the "screen not shown" symptom of #3 (not reproduced).
+
 ## State (2026-12-10): 0.1.2 is Gen2 only (0.1.1: pop-up lists, sigil and mark)
 * arm64 builds with SDK 1.1 (`release/release.sh`); catalog check, install smoke test and offline host test pass.
 * **Live III (MPC 3.11.0):** 0.1.1 installed as "Jade" and checked by the user (`tested.json`). "Jade Beta" removed.
