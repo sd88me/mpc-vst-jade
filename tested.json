@@ -1,4 +1,5 @@
 [
   { "id": "jade", "version": "0.1.1", "device": "MPC Live III (Gen2)", "firmware": "3.11.0", "date": "2026-12-08" },
-  { "id": "jade", "version": "0.1.3", "device": "MPC Live III (Gen2)", "firmware": "3.11.0", "date": "2026-12-20", "note": "Icon-only release (Sounds mode tile and Track Edit icon): same plugin files as 0.1.1, tested on this device on 2026-12-08." }
+  { "id": "jade", "version": "0.1.3", "device": "MPC Live III (Gen2)", "firmware": "3.11.0", "date": "2026-12-20", "note": "Icon-only release (Sounds mode tile and Track Edit icon): same plugin files as 0.1.1, tested on this device on 2026-12-08." },
+  { "id": "jade", "version": "0.1.5", "device": "MPC Live III (Gen2)", "firmware": "3.11.0", "date": "2026-12-30", "note": "Two Jades added, patch change, two-Jade project saved and loaded." }
 ]
